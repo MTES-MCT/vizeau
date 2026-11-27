@@ -102,3 +102,21 @@ export const AvecFiltresEtValeurParDéfaut = {
     ),
   },
 }
+
+export const AvecFiltresActifs = {
+  args: {
+    searchPlaceholder: 'Rechercher par nom, code SISE ou BSS, commune',
+    activeFiltersCount: 1,
+    children: (
+      <div className="flex gap-4">
+        <label>
+          <span className="fr-text--sm">Estimation Viz'eau</span>
+          <select className="fr-select" defaultValue="P1">
+            <option value="">Toutes</option>
+            <option value="P1">P1</option>
+          </select>
+        </label>
+      </div>
+    ),
+  },
+}
