@@ -1,4 +1,5 @@
 import LegendItem, { LegendItemProps } from './index.js'
+import NiveauMarker from '~/components/captage/niveau-marker'
 
 const meta = {
   title: 'UI/LegendItem',
@@ -41,6 +42,34 @@ export const SansCouleur = {
 export const Désactivé = {
   args: {
     disabled: true,
+    checked: false,
+  },
+}
+
+export const AvecSymboleEtCompteur = {
+  render: () => (
+    <div className="flex flex-col gap-1" style={{ width: 300 }}>
+      {(['P1', 'P2', 'P3'] as const).map((niveau, index) => (
+        <LegendItem
+          key={niveau}
+          label={niveau}
+          symbol={<NiveauMarker statut="estimation" niveau={niveau} size={20} />}
+          count={[18, 96, 161][index]}
+          checked
+          onChange={() => {}}
+        />
+      ))}
+    </div>
+  ),
+}
+
+export const AvecDescription = {
+  args: {
+    label: 'AAC',
+    color: '#000091',
+    hint: undefined,
+    description:
+      'Masquées par défaut : les points sont au centre de leur commune, pas à leur emplacement réel',
     checked: false,
   },
 }
