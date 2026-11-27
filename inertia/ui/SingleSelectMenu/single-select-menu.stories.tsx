@@ -183,3 +183,35 @@ export const SansLibellé = () => {
 export const SansOptions = () => {
   return <SingleSelectMenu label="Choisir une option" options={[]} onChange={() => {}} />
 }
+
+export const AvecBadge = () => {
+  const [options, setOptions] = useState<OptionType<string>[]>([
+    {
+      value: 'NO3',
+      label: 'Nitrates (en NO3)',
+      group: 'En dépassement',
+      iconId: 'fr-icon-warning-fill',
+      badge: 'Estimation',
+      isSelected: true,
+    },
+    {
+      value: 'ENT',
+      label: 'Entérocoques intestinaux',
+      group: 'En dépassement',
+      iconId: 'fr-icon-warning-fill',
+      isSelected: false,
+    },
+    { value: 'NO2', label: 'Nitrites (en NO2)', group: 'Sans dépassement', isSelected: false },
+  ])
+  return (
+    <SingleSelectMenu
+      label="Substance"
+      options={options}
+      onChange={(option) =>
+        setOptions((prev) =>
+          prev.map((opt) => ({ ...opt, isSelected: opt.value === option.value }))
+        )
+      }
+    />
+  )
+}

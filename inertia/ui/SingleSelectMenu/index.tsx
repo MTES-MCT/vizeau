@@ -10,6 +10,7 @@ export type OptionType<T> = {
   iconId?: string
   isSelected: boolean
   group?: string
+  badge?: string
 }
 
 export type SingleSelectMenuProps<T extends string | number> = {

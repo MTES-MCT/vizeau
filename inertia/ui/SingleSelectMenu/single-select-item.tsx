@@ -1,4 +1,5 @@
 import { fr } from '@codegouvfr/react-dsfr'
+import Badge from '@codegouvfr/react-dsfr/Badge'
 import { OptionType } from './index'
 
 export type SingleSelectItemProps<T extends string | number> = {
@@ -42,6 +43,11 @@ export default function SingleSelectItem<T extends string | number>({
       <div className="flex items-center gap-2">
         {iconId && <span className={`${iconId} fr-icon--sm flex items-center`} />}
         <span>{item.label}</span>
+        {item.badge && (
+          <Badge small noIcon severity="info">
+            {item.badge}
+          </Badge>
+        )}
       </div>
       {item.isSelected && (
         <span
