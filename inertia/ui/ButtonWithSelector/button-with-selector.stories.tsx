@@ -2,6 +2,7 @@ import { useState } from 'react'
 import ButtonWithSelector, { ButtonWithSelectorProps, OptionType } from './index.js'
 
 import { fr } from '@codegouvfr/react-dsfr'
+import NiveauBadge, { getNiveauDescription } from '~/components/captage/niveau-badge'
 
 const meta = {
   title: 'UI/ButtonWithSelector',
@@ -9,7 +10,7 @@ const meta = {
   tags: ['autodocs'],
   decorators: [
     (Story: React.ComponentType) => (
-      <div style={{ height: '200px' }}>
+      <div style={{ height: '360px' }}>
         <Story />
       </div>
     ),
@@ -176,5 +177,47 @@ export const Défaut = () => {
         </div>
       </div>
     </div>
+  )
+}
+
+const NIVEAUX = [
+  { value: 'P1', count: 18, group: 'Niveaux' },
+  { value: 'P2', count: 96, group: 'Niveaux' },
+  { value: 'P3', count: 161, group: 'Niveaux' },
+  { value: 'indetermine', count: 134, group: 'Autres cas' },
+] as const
+
+export const FiltreAvecSelection = () => {
+  const [selected, setSelected] = useState<Set<string>>(new Set(['P1']))
+  const options: OptionType<string>[] = NIVEAUX.map(({ value, count, group }) => ({
+    value,
+    count,
+    group,
+    label: value === 'indetermine' ? 'P2 – Indéterminé' : value,
+    content: (
+      <span className="flex items-center gap-2">
+        <NiveauBadge statut="estimation" niveau={value} size="sm" />
+        <span style={{ color: fr.colors.decisions.text.mention.grey.default }}>
+          {getNiveauDescription('estimation', value)}
+        </span>
+      </span>
+    ),
+    isSelected: selected.has(value),
+  }))
+  return (
+    <ButtonWithSelector
+      label="Estimation Viz'eau"
+      size="small"
+      options={options}
+      showSelection
+      onClear={() => setSelected(new Set())}
+      onOptionChange={(option) =>
+        setSelected((prev) => {
+          const next = new Set(prev)
+          option.isSelected ? next.add(option.value) : next.delete(option.value)
+          return next
+        })
+      }
+    />
   )
 }
