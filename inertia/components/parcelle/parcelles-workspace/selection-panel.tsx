@@ -282,6 +282,9 @@ export default function SelectionPanel({
             onParcelleClick={onParcelleClick}
             onParcelleRemove={onParcelleRemove}
             onParcellesRemove={onParcellesRemove}
+            removedParcelles={removedParcelles}
+            // Bascule une à une des parcelles non sélectionnées : chacune est remise
+            onParcellesRestore={(list) => list.forEach(onParcelleRestore)}
           />
         ) : filteredParcelles.length === 0 ? (
           <EmptyPlaceholder

@@ -31,6 +31,9 @@ type PacagesGroupingProps = {
   onParcelleClick: (parcelle: SelectedParcelle) => void
   onParcelleRemove: (parcelle: SelectedParcelle) => void
   onParcellesRemove: (parcelles: SelectedParcelle[]) => void
+  /** Parcelles de la sélection initiale retirées dans ce brouillon. */
+  removedParcelles: SelectedParcelle[]
+  onParcellesRestore: (parcelles: SelectedParcelle[]) => void
 }
 
 /** Demande d'ouvrir le tiroir d'un PACAGE : `request` change à chaque demande. */
@@ -56,6 +59,8 @@ export default function PacagesGrouping({
   onParcelleClick,
   onParcelleRemove,
   onParcellesRemove,
+  removedParcelles,
+  onParcellesRestore,
 }: PacagesGroupingProps) {
   const groupedRpgIds = new Set<string>()
   // Un PACAGE dont toutes les parcelles ont été retirées disparaît, jusqu'au prochain ajout
@@ -87,13 +92,21 @@ export default function PacagesGrouping({
   const otherDrawers = [
     ...[...foundGroups]
       .sort(([a, listA], [b, listB]) => listB.length - listA.length || a.localeCompare(b))
-      .map(([pacage, list]) => ({ key: pacage, title: `PACAGE ${pacage}`, list })),
+      .map(([pacage, list]) => ({
+        key: pacage,
+        title: `PACAGE ${pacage}`,
+        list,
+        // Seules parcelles manquantes connues : celles qu'on a retirées, le PACAGE complet
+        // n'étant pas chargé pour ces tiroirs
+        removed: removedParcelles.filter((p) => selectionPacages.getPacage(p) === pacage),
+      })),
     ...(searching.length > 0
       ? [
           {
             key: 'recherche',
             title: 'PACAGE en cours de recherche',
             list: searching,
+            removed: [],
           },
         ]
       : []),
@@ -103,11 +116,12 @@ export default function PacagesGrouping({
             key: 'echec',
             title: 'PACAGE inconnu',
             list: failed,
+            removed: [],
           },
         ]
       : []),
     ...(withoutPacage.length > 0
-      ? [{ key: 'sans', title: 'Sans PACAGE', list: withoutPacage }]
+      ? [{ key: 'sans', title: 'Sans PACAGE', list: withoutPacage, removed: [] }]
       : []),
   ]
 
@@ -202,11 +216,19 @@ export default function PacagesGrouping({
             ].join(' · ')}
             newCount={countNew(groupParcelles)}
             culturesSegments={getCulturesSegments(groupParcelles)}
-          >
-            <div className="flex flex-wrap gap-2 fr-mt-1w">
-              {missingCount > 0 && (
+            headerAction={
+              <RemoveAllButton
+                groupName={`PACAGE ${group.pacage}`}
+                count={selectedCount}
+                note="Son tiroir disparaîtra : pour remettre ses parcelles, recherchez de nouveau le PACAGE."
+                onConfirm={() => pacages.removeSelected(group)}
+              />
+            }
+            actions={
+              missingCount > 0 && (
                 <Button
-                  priority="secondary"
+                  // `.fr-btn` impose `width: fit-content` hors des layers : il faut forcer Tailwind
+                  className="w-full! justify-center"
                   size="small"
                   iconId="fr-icon-add-line"
                   onClick={() => pacages.addMissing(group)}
@@ -215,19 +237,14 @@ export default function PacagesGrouping({
                     ? `Ajouter les ${missingCount} parcelles manquantes`
                     : 'Ajouter la parcelle manquante'}
                 </Button>
-              )}
-              <RemoveAllButton
-                groupName={`PACAGE ${group.pacage}`}
-                count={selectedCount}
-                note="Le PACAGE reste dans la liste, pour ajouter de nouveau ses parcelles."
-                onConfirm={() => pacages.removeSelected(group)}
-              />
-            </div>
+              )
+            }
+          >
             {renderList(groupParcelles, group.exploitant)}
           </ParcellesDrawer>
         )
       })}
-      {otherDrawers.map(({ key, title, list }) => (
+      {otherDrawers.map(({ key, title, list, removed }) => (
         <ParcellesDrawer
           key={key}
           focusRequest={getFocusRequest(key)}
@@ -236,14 +253,29 @@ export default function PacagesGrouping({
           summary={[plural(list.length, 'parcelle'), `${formatSurface(list)} ha`].join(' · ')}
           newCount={countNew(list)}
           culturesSegments={getCulturesSegments(list)}
-        >
-          <div className="fr-mt-1w">
+          headerAction={
             <RemoveAllButton
               groupName={title}
               count={list.length}
               onConfirm={() => onParcellesRemove(list)}
             />
-          </div>
+          }
+          actions={
+            removed.length > 0 && (
+              <Button
+                // `.fr-btn` impose `width: fit-content` hors des layers : il faut forcer Tailwind
+                className="w-full! justify-center"
+                size="small"
+                iconId="fr-icon-add-line"
+                onClick={() => onParcellesRestore(removed)}
+              >
+                {removed.length > 1
+                  ? `Remettre les ${removed.length} parcelles retirées`
+                  : 'Remettre la parcelle retirée'}
+              </Button>
+            )
+          }
+        >
           {renderList(list, null)}
         </ParcellesDrawer>
       ))}

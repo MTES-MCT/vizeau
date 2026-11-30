@@ -24,6 +24,10 @@ type ParcellesDrawerProps = {
    * reprendrait à chaque remontage (filtre, recherche de PACAGE…).
    */
   onFocusRequestHandled?: () => void
+  /** Boutons d'action du groupe, au-dessus de la liste qui défile. */
+  actions?: ReactNode
+  /** Action discrète affichée à droite du titre, hors du bouton qui ouvre le tiroir. */
+  headerAction?: ReactNode
   children: ReactNode
 }
 
@@ -37,6 +41,8 @@ export default function ParcellesDrawer({
   variant = 'default',
   focusRequest,
   onFocusRequestHandled,
+  actions,
+  headerAction,
   children,
 }: ParcellesDrawerProps) {
   // Fermé par défaut : la liste des exploitations reste lisible au fil des ajouts
@@ -133,6 +139,7 @@ export default function ParcellesDrawer({
               <Tooltip kind="click" title={hint} />
             </span>
           )}
+          {headerAction && <span className="fr-mt-2v fr-mr-2v">{headerAction}</span>}
         </div>
         {culturesSegments.length > 0 && (
           // Aligné sur le texte de l'en-tête, après le chevron
@@ -142,8 +149,12 @@ export default function ParcellesDrawer({
         )}
       </div>
 
-      <div id={contentId} hidden={!isOpen} className="fr-p-3v">
-        {children}
+      <div id={contentId} hidden={!isOpen}>
+        {actions && <div className="flex flex-col fr-px-3v fr-pt-3v fr-pb-1v">{actions}</div>}
+        {/* Seule la liste défile : les actions restent au-dessus, même pour un long groupe */}
+        <div className={`max-h-96 overflow-y-auto ${actions ? 'fr-px-3v fr-pb-3v' : 'fr-p-3v'}`}>
+          {children}
+        </div>
       </div>
     </section>
   )

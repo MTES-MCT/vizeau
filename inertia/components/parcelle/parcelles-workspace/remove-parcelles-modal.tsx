@@ -1,3 +1,4 @@
+import { fr } from '@codegouvfr/react-dsfr'
 import Button from '@codegouvfr/react-dsfr/Button'
 import { createModal } from '@codegouvfr/react-dsfr/Modal'
 import { useIsModalOpen } from '@codegouvfr/react-dsfr/Modal/useIsModalOpen'
@@ -80,16 +81,17 @@ export function useRemoveParcellesConfirm() {
 /* Bouton d'un tiroir qui retire de la sélection toutes ses parcelles, après confirmation. */
 export function RemoveAllButton(removal: RemovalRequest) {
   const requestRemoval = useContext(RemoveParcellesContext)
-  const { count, onConfirm } = removal
+  const { onConfirm } = removal
   return (
     <Button
-      priority="tertiary"
+      priority="tertiary no outline"
       size="small"
       iconId="fr-icon-delete-line"
+      title="Retirer toutes les parcelles du groupe"
+      // Discret mais destructif : seule l'icône est en rouge
+      style={{ color: fr.colors.decisions.text.default.error.default }}
       // Sans confirmation disponible (hors espace de travail), le retrait est direct
       onClick={() => (requestRemoval ? requestRemoval(removal) : onConfirm())}
-    >
-      {count > 1 ? `Retirer ses ${count} parcelles` : 'Retirer sa parcelle'}
-    </Button>
+    />
   )
 }
