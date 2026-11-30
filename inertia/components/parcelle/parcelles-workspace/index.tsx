@@ -15,7 +15,10 @@ import { usePacageSearchAvailable } from '~/components/parcelle/parcelles-worksp
 import PacageMethod from '~/components/parcelle/parcelles-workspace/pacage-method'
 import ParcelleFiche from '~/components/parcelle/parcelles-workspace/parcelle-fiche'
 import PanelTabs, { PanelTab } from '~/components/parcelle/parcelles-workspace/panel-tabs'
-import type { ParcellesSelection } from '~/components/parcelle/parcelles-workspace/selection'
+import {
+  formatHectares,
+  type ParcellesSelection,
+} from '~/components/parcelle/parcelles-workspace/selection'
 import { useRemoveExploitationConfirm } from '~/components/parcelle/parcelles-workspace/remove-exploitation-modal'
 import {
   RemoveParcellesContext,
@@ -44,6 +47,7 @@ import WorkspaceFooter, {
   discardModal,
 } from '~/components/parcelle/parcelles-workspace/workspace-footer'
 import WorkspaceMap from '~/components/parcelle/parcelles-workspace/workspace-map'
+import { getCultureByCode } from '~/functions/cultures_group'
 import { showFlashToasts } from '~/functions/flash_messages'
 import { pluralize } from '~/functions/string'
 import type { MapFocusContext } from '~/functions/map_focus'
@@ -211,11 +215,29 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
     }
   }
 
+  const addParcelle = (parcelle: SelectedParcelle) => {
+    draft.addParcelles([parcelle])
+    // Culture et surface, comme dans la liste : de quoi reconnaître la parcelle ajoutée
+    const details = [
+      getCultureByCode(parcelle.cultureCode).label,
+      parcelle.surface === null ? null : `${formatHectares(parcelle.surface)} ha`,
+    ]
+      .filter(Boolean)
+      .join(', ')
+    showFlashToasts({ success: { message: `Parcelle ajoutée à la sélection : ${details}` } })
+  }
+
   // Une parcelle cliquée sur la carte est ajoutée et sa fiche s'ouvre. Déjà sélectionnée, elle
   // le reste : on la retire explicitement, depuis la fiche ou la liste.
   const handleParcelleClick = (parcelle: SelectedParcelle) => {
-    if (!selectedIds.has(parcelle.rpgId)) draft.addParcelles([parcelle])
+    if (!selectedIds.has(parcelle.rpgId)) addParcelle(parcelle)
     openFiche(parcelle)
+  }
+
+  // Remise dans la sélection depuis la fiche : annoncée comme un ajout au clic sur la carte
+  const toggleFicheParcelle = (parcelle: SelectedParcelle) => {
+    if (selectedIds.has(parcelle.rpgId)) draft.toggleParcelle(parcelle)
+    else addParcelle(parcelle)
   }
 
   // Montre un PACAGE dans la sélection, à droite : son tiroir s'ouvre et prend le focus
@@ -307,7 +329,7 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
                 selectedIds={selectedIds}
                 addedIds={draft.addedParcelleIds}
                 unavailableIds={unavailableIds}
-                onToggle={draft.toggleParcelle}
+                onToggle={toggleFicheParcelle}
                 onAddMissing={addPacageFromFiche}
                 onShowPacage={showPacage}
                 onRetry={() => pacages.lookupParcelle(ficheParcelle)}
