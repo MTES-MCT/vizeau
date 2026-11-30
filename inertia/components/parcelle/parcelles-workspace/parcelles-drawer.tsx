@@ -1,6 +1,6 @@
 import { fr } from '@codegouvfr/react-dsfr'
 import { Tooltip } from '@codegouvfr/react-dsfr/Tooltip'
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 
 import CulturesRepartition from '~/components/parcelle/parcelles-workspace/cultures-repartition'
 import { plural } from '~/components/parcelle/parcelles-workspace/selection'
@@ -71,13 +71,17 @@ export default function ParcellesDrawer({
     if (scrollRequest > 0 && sectionRef.current) scrollToTop(sectionRef.current)
   }, [scrollRequest])
   const contentId = useId()
+  const summaryId = useId()
+  // L'autre bouton de l'en-tête (l'action) n'ouvre pas le tiroir
+  const toggle = (event: MouseEvent<HTMLDivElement>) => {
+    const clickedButton = (event.target as HTMLElement).closest('button')
+    if (clickedButton && clickedButton !== headerRef.current) return
+    setIsOpen((open) => !open)
+  }
   const mentionColor = fr.colors.decisions.text.mention.grey.default
 
   const borderColor = fr.colors.decisions.border.default.grey.default
   const isRemoved = variant === 'removed'
-  const accentColor = isRemoved
-    ? fr.colors.decisions.border.plain.error.default
-    : fr.colors.decisions.border.plain.blueFrance.default
 
   return (
     <section ref={sectionRef} style={{ border: `1px solid ${borderColor}` }}>
@@ -85,65 +89,77 @@ export default function ParcellesDrawer({
         style={{
           backgroundColor: isOpen ? fr.colors.decisions.background.alt.grey.default : undefined,
           borderBottom: isOpen ? `1px solid ${borderColor}` : undefined,
-          boxShadow: isOpen ? `inset 4px 0 0 ${accentColor}` : undefined,
         }}
       >
-        {/* L'infobulle, elle-même un bouton, reste hors du bouton qui ouvre le tiroir */}
-        <div className="flex items-start">
-          <button
-            ref={headerRef}
-            type="button"
-            className="flex flex-1 items-start gap-1 min-w-0 text-left cursor-pointer fr-p-3v"
-            aria-expanded={isOpen}
-            aria-controls={contentId}
-            onClick={() => setIsOpen(!isOpen)}
-          >
-            <span
-              className={`${isOpen ? 'fr-icon-arrow-down-s-line' : 'fr-icon-arrow-right-s-line'} fr-icon--sm fr-mt-1v`}
-              style={{
-                color: isRemoved
-                  ? fr.colors.decisions.text.default.error.default
-                  : fr.colors.decisions.text.actionHigh.blueFrance.default,
-              }}
-              aria-hidden="true"
-            />
-            <span className="flex flex-col min-w-0">
-              <span
-                className="fr-text--md fr-text--bold fr-mb-0"
+        {/*
+         * Tout l'en-tête ouvre le tiroir : le clic sur le titre, seul bouton (pour le clavier),
+         * remonte jusqu'ici. L'action, elle-même un bouton, est ignorée.
+         */}
+        <div className="flex items-start gap-2 fr-p-3v cursor-pointer" onClick={toggle}>
+          <span className="flex flex-col flex-1 min-w-0">
+            <span className="flex items-center gap-1">
+              <button
+                ref={headerRef}
+                type="button"
+                className="fr-text--md fr-text--bold fr-mb-0 text-left cursor-pointer"
                 style={{
                   color: isRemoved ? fr.colors.decisions.text.default.error.default : undefined,
                 }}
+                aria-expanded={isOpen}
+                aria-controls={contentId}
+                aria-describedby={summaryId}
               >
                 {title}
-              </span>
-              <span className="fr-text--xs fr-mb-0" style={{ color: mentionColor }}>
-                {summary}
-              </span>
-              {newCount > 0 && (
-                <span
-                  className="fr-text--xs fr-text--bold fr-mb-0 flex items-center gap-1"
-                  style={{ color: fr.colors.decisions.text.default.success.default }}
-                >
+              </button>
+              {/*
+               * Infobulle au survol, comme dans le reste de l'application, et au focus : l'icône
+               * par défaut du DSFR ne le prend pas. Lue telle quelle par un lecteur d'écran, elle
+               * n'ouvre pas le tiroir au clic.
+               */}
+              {hint && (
+                <Tooltip kind="hover" title={hint}>
                   <span
-                    className="inline-block w-2 h-2 rounded-full"
-                    style={{ backgroundColor: fr.colors.decisions.text.default.success.default }}
-                    aria-hidden="true"
+                    tabIndex={0}
+                    role="img"
+                    aria-label={hint}
+                    className="fr-icon--sm fr-icon-question-line"
+                    style={{ color: fr.colors.decisions.text.actionHigh.blueFrance.default }}
+                    onClick={(event) => event.stopPropagation()}
                   />
-                  {plural(newCount, 'ajout')}
-                </span>
+                </Tooltip>
               )}
             </span>
-          </button>
-          {hint && (
-            <span className="fr-mt-3v fr-mr-3v">
-              <Tooltip kind="click" title={hint} />
+            <span id={summaryId} className="fr-text--xs fr-mb-0" style={{ color: mentionColor }}>
+              {summary}
             </span>
-          )}
-          {headerAction && <span className="fr-mt-2v fr-mr-2v">{headerAction}</span>}
+            {newCount > 0 && (
+              <span
+                className="fr-text--xs fr-text--bold fr-mb-0 flex items-center gap-1"
+                style={{ color: fr.colors.decisions.text.default.success.default }}
+              >
+                <span
+                  className="inline-block w-2 h-2 rounded-full"
+                  style={{ backgroundColor: fr.colors.decisions.text.default.success.default }}
+                  aria-hidden="true"
+                />
+                {plural(newCount, 'ajout')}
+              </span>
+            )}
+          </span>
+          {/* À droite, comme « Détails » : c'est lui qui montre la liste des parcelles */}
+          <span
+            className={`${isOpen ? 'fr-icon-arrow-down-s-line' : 'fr-icon-arrow-right-s-line'} shrink-0`}
+            style={{
+              color: isRemoved
+                ? fr.colors.decisions.text.default.error.default
+                : fr.colors.decisions.text.actionHigh.blueFrance.default,
+            }}
+            aria-hidden="true"
+          />
+          {headerAction && <span className="fr-my-n1v">{headerAction}</span>}
         </div>
         {culturesSegments.length > 0 && (
-          // Aligné sur le texte de l'en-tête, après le chevron
-          <div className="fr-pr-3v fr-pb-3v" style={{ paddingLeft: 'calc(0.75rem + 1.25rem)' }}>
+          <div className="fr-px-3v fr-pb-3v">
             <CulturesRepartition segments={culturesSegments} size="sm" />
           </div>
         )}
