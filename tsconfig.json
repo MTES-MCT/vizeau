@@ -4,5 +4,6 @@
     "rootDir": "./",
     "outDir": "./build"
   },
+  "exclude": ["inertia/**", "node_modules/**", "build/**", ".claude/**"],
   "references": [{ "path": "./tsconfig.inertia.json" }]
 }
