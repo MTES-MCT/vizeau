@@ -36,6 +36,8 @@ import {
   type AddedPacage,
   usePacagesDraft,
 } from '~/components/parcelle/parcelles-workspace/use_pacages_draft'
+import { useSelectionPacages } from '~/components/parcelle/parcelles-workspace/use_selection_pacages'
+import { useZoneExploitations } from '~/components/parcelle/parcelles-workspace/use_zone_exploitations'
 import { useParcellesDraft } from '~/components/parcelle/parcelles-workspace/use_parcelles_draft'
 import WorkspaceFooter, {
   discardModal,
@@ -113,6 +115,17 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
   const exploitations = useExploitationsDraft(props.exploitations, millesime, draft)
   const isPacageSearchAvailable = usePacageSearchAvailable()
   const pacages = usePacagesDraft(millesime, draft, unavailableRpgIds?.[millesime])
+  // Pour nommer les exploitations hors projet, chargées à l'affichage de la sélection
+  const zoneExploitations = useZoneExploitations(
+    millesime,
+    exploitations.isEnabled && panelTab === 'selection'
+  )
+  // Cherchés seulement quand la sélection est affichée par PACAGE
+  const selectionPacages = useSelectionPacages(
+    millesime,
+    draft.selectedParcelles,
+    isPacageSearchAvailable && panelTab === 'selection' && groupBy === 'pacage'
+  )
   // Parcelle dont la fiche est ouverte dans le panneau d'ajout
   const [ficheParcelle, setFicheParcelle] = useState<SelectedParcelle | null>(null)
   const selectedIds = useMemo(() => new Set(draft.selectedParcelleIds), [draft.selectedParcelleIds])
@@ -322,6 +335,8 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
                 onParcelleClick={showParcelle}
                 exploitations={exploitations.isEnabled ? exploitations : undefined}
                 pacages={isPacageSearchAvailable ? pacages : undefined}
+                zoneExploitations={zoneExploitations}
+                selectionPacages={selectionPacages}
                 groupBy={groupBy}
                 onGroupByChange={setGroupBy}
               />

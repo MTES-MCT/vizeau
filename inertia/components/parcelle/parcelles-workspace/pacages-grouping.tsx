@@ -10,6 +10,7 @@ import {
   plural,
 } from '~/components/parcelle/parcelles-workspace/selection'
 import type { PacagesDraft } from '~/components/parcelle/parcelles-workspace/use_pacages_draft'
+import type { SelectionPacages } from '~/components/parcelle/parcelles-workspace/use_selection_pacages'
 import EmptyPlaceholder from '~/ui/EmptyPlaceholder'
 
 type PacagesGroupingProps = {
@@ -18,6 +19,8 @@ type PacagesGroupingProps = {
   parcelles: SelectedParcelle[]
   addedParcelleIds: Set<string>
   pacages: PacagesDraft
+  /** PACAGE des autres parcelles de la sélection, cherchés par emprise. */
+  selectionPacages: SelectionPacages
   /** Filtre actif : les tiroirs sans parcelle filtrée sont masqués. */
   isFiltered?: boolean
   onParcelleClick: (parcelle: SelectedParcelle) => void
@@ -29,15 +32,16 @@ const listClassName = 'flex flex-col fr-mb-0 fr-mt-1w'
 const listStyle = { listStyle: 'none', padding: 0 }
 
 /*
- * Parcelles de la sélection rangées par PACAGE ajouté, dans l'ordre d'ajout, chacune dans un seul
- * tiroir. Les autres sont rassemblées à la fin : leur PACAGE n'est pas connu du navigateur, seuls
- * les PACAGE saisis par l'utilisateur le sont.
+ * Parcelles de la sélection rangées par PACAGE, chacune dans un seul tiroir : d'abord les PACAGE
+ * ajoutés, dans l'ordre d'ajout, puis ceux des autres parcelles, cherchés par emprise, les plus
+ * fournis d'abord. Restent à la fin les parcelles sans PACAGE, et celles dont on le cherche.
  */
 export default function PacagesGrouping({
   millesime,
   parcelles,
   addedParcelleIds,
   pacages,
+  selectionPacages,
   isFiltered = false,
   onParcelleClick,
   onParcelleRemove,
@@ -56,7 +60,46 @@ export default function PacagesGrouping({
     groupParcelles.forEach((p) => groupedRpgIds.add(p.rpgId))
     return { group, parcelles: groupParcelles }
   })
-  const unknownParcelles = parcelles.filter((p) => !groupedRpgIds.has(p.rpgId))
+
+  const foundGroups = new Map<string, SelectedParcelle[]>()
+  const withoutPacage: SelectedParcelle[] = []
+  const searching: SelectedParcelle[] = []
+  const failed: SelectedParcelle[] = []
+  for (const parcelle of parcelles) {
+    if (groupedRpgIds.has(parcelle.rpgId)) continue
+    const pacage = selectionPacages.getPacage(parcelle)
+    if (pacage === undefined) {
+      if (selectionPacages.hasFailed(parcelle)) failed.push(parcelle)
+      else searching.push(parcelle)
+    } else if (pacage === null) withoutPacage.push(parcelle)
+    else foundGroups.set(pacage, [...(foundGroups.get(pacage) ?? []), parcelle])
+  }
+  const otherDrawers = [
+    ...[...foundGroups]
+      .sort(([a, listA], [b, listB]) => listB.length - listA.length || a.localeCompare(b))
+      .map(([pacage, list]) => ({ key: pacage, title: `PACAGE ${pacage}`, list })),
+    ...(searching.length > 0
+      ? [
+          {
+            key: 'recherche',
+            title: 'PACAGE en cours de recherche',
+            list: searching,
+          },
+        ]
+      : []),
+    ...(failed.length > 0
+      ? [
+          {
+            key: 'echec',
+            title: 'PACAGE inconnu',
+            list: failed,
+          },
+        ]
+      : []),
+    ...(withoutPacage.length > 0
+      ? [{ key: 'sans', title: 'Sans PACAGE', list: withoutPacage }]
+      : []),
+  ]
 
   const renderList = (list: SelectedParcelle[], exploitant: string | null) => (
     <ul className={listClassName} style={listStyle}>
@@ -76,7 +119,7 @@ export default function PacagesGrouping({
   const countNew = (list: SelectedParcelle[]) =>
     list.filter((p) => addedParcelleIds.has(p.rpgId)).length
 
-  if (groups.length === 0 && unknownParcelles.length === 0) {
+  if (groups.length === 0 && otherDrawers.length === 0) {
     return (
       <EmptyPlaceholder
         label={`Aucun PACAGE ajouté pour le RPG ${millesime}`}
@@ -88,7 +131,7 @@ export default function PacagesGrouping({
 
   const visibleGroups = isFiltered ? groups.filter((g) => g.parcelles.length > 0) : groups
 
-  if (visibleGroups.length === 0 && unknownParcelles.length === 0) {
+  if (visibleGroups.length === 0 && otherDrawers.length === 0) {
     return (
       <EmptyPlaceholder
         label="Aucun PACAGE ne correspond aux filtres"
@@ -99,6 +142,19 @@ export default function PacagesGrouping({
 
   return (
     <div className="flex flex-col gap-2">
+      {selectionPacages.isLoading && (
+        <p className="fr-text--sm fr-mb-0" role="status">
+          Recherche des PACAGE de la sélection…
+        </p>
+      )}
+      {selectionPacages.hasError && (
+        <div className="flex flex-wrap items-center gap-2" role="alert">
+          <p className="fr-text--sm fr-mb-0">La recherche de certains PACAGE a échoué.</p>
+          <Button priority="tertiary" size="small" onClick={selectionPacages.retry}>
+            Réessayer
+          </Button>
+        </div>
+      )}
       {visibleGroups.map(({ group, parcelles: groupParcelles }) => {
         // Le résumé décrit le PACAGE entier, la liste et la répartition ce qui est filtré
         const total = group.parcelles.length
@@ -141,26 +197,24 @@ export default function PacagesGrouping({
           </ParcellesDrawer>
         )
       })}
-      {unknownParcelles.length > 0 && (
+      {otherDrawers.map(({ key, title, list }) => (
         <ParcellesDrawer
-          title="PACAGE inconnu"
-          summary={[
-            plural(unknownParcelles.length, 'parcelle'),
-            `${formatSurface(unknownParcelles)} ha`,
-          ].join(' · ')}
-          newCount={countNew(unknownParcelles)}
-          culturesSegments={getCulturesSegments(unknownParcelles)}
+          key={key}
+          title={title}
+          summary={[plural(list.length, 'parcelle'), `${formatSurface(list)} ha`].join(' · ')}
+          newCount={countNew(list)}
+          culturesSegments={getCulturesSegments(list)}
         >
           <div className="fr-mt-1w">
             <RemoveAllButton
-              groupName="PACAGE inconnu"
-              count={unknownParcelles.length}
-              onConfirm={() => onParcellesRemove(unknownParcelles)}
+              groupName={title}
+              count={list.length}
+              onConfirm={() => onParcellesRemove(list)}
             />
           </div>
-          {renderList(unknownParcelles, null)}
+          {renderList(list, null)}
         </ParcellesDrawer>
-      )}
+      ))}
     </div>
   )
 }

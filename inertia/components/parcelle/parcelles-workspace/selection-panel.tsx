@@ -20,6 +20,8 @@ import {
 } from '~/components/parcelle/parcelles-workspace/selection'
 import type { ExploitationsDraft } from '~/components/parcelle/parcelles-workspace/use_exploitations_draft'
 import type { PacagesDraft } from '~/components/parcelle/parcelles-workspace/use_pacages_draft'
+import type { SelectionPacages } from '~/components/parcelle/parcelles-workspace/use_selection_pacages'
+import type { ZoneExploitations } from '~/components/parcelle/parcelles-workspace/use_zone_exploitations'
 import { getCultureByCode } from '~/functions/cultures_group'
 import { getParcelleExploitations } from '~/functions/projet_parcelles'
 import ButtonWithSelector from '~/ui/ButtonWithSelector'
@@ -49,6 +51,10 @@ export type SelectionPanelProps = {
   exploitations?: ExploitationsDraft
   /** PACAGE ajoutés : permet de regrouper les parcelles par PACAGE. */
   pacages?: PacagesDraft
+  /** Exploitations Viz'eau de la zone : nomment celles des parcelles hors projet. */
+  zoneExploitations: ZoneExploitations
+  /** PACAGE des parcelles de la sélection, pour les ranger toutes par PACAGE. */
+  selectionPacages: SelectionPacages
   /** Regroupement de la liste, gardé par l'écran parent pour suivre la méthode d'ajout. */
   groupBy: GroupBy
   onGroupByChange: (groupBy: GroupBy) => void
@@ -66,6 +72,8 @@ export default function SelectionPanel({
   onParcellesRemove,
   exploitations,
   pacages,
+  zoneExploitations,
+  selectionPacages,
   groupBy,
   onGroupByChange,
 }: SelectionPanelProps) {
@@ -89,13 +97,15 @@ export default function SelectionPanel({
     () => exploitations && getParcelleExploitations(exploitations.list, millesime),
     [exploitations, millesime]
   )
+  // Exploitation Viz'eau de la parcelle, sinon celle du PACAGE qui a servi à l'ajouter
+  const getOutsideExploitationName = (rpgId: string) =>
+    zoneExploitations.getExploitation(rpgId)?.name ?? pacages?.getExploitant(rpgId)
   const getExploitationName = (parcelle: SelectedParcelle) => {
     if (!parcelleExploitations) return undefined
     const projectName = parcelleExploitations.get(parcelle.rpgId)?.name
     if (projectName) return projectName
-    // Exploitation connue par le PACAGE qui a servi à ajouter la parcelle
-    const exploitant = pacages?.getExploitant(parcelle.rpgId)
-    return exploitant ? `${exploitant} (hors projet)` : 'Hors exploitations du projet'
+    const outsideName = getOutsideExploitationName(parcelle.rpgId)
+    return outsideName ? `${outsideName} (hors projet)` : 'Hors exploitations du projet'
   }
 
   const culturesSegments = useMemo(() => getCulturesSegments(parcelles), [parcelles])
@@ -237,7 +247,7 @@ export default function SelectionPanel({
             parcelles={filteredParcelles}
             addedParcelleIds={addedParcelleIds}
             exploitations={exploitations!}
-            pacages={pacages}
+            getOutsideExploitationName={getOutsideExploitationName}
             isFiltered={cultureFilter.length > 0 || Boolean(exploitationNeedle)}
             onParcelleClick={onParcelleClick}
             onParcelleRemove={onParcelleRemove}
@@ -249,6 +259,7 @@ export default function SelectionPanel({
             parcelles={filteredParcelles}
             addedParcelleIds={addedParcelleIds}
             pacages={pacages}
+            selectionPacages={selectionPacages}
             isFiltered={cultureFilter.length > 0 || Boolean(exploitationNeedle)}
             onParcelleClick={onParcelleClick}
             onParcelleRemove={onParcelleRemove}

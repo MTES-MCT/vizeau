@@ -1,6 +1,12 @@
 import { router, usePage } from '@inertiajs/react'
 import type { SelectedParcelle } from '~/components/map/parcelles-selection-map'
-import type { RpgPacageResult, RpgParcelle } from '#types/rpg'
+import type {
+  Bbox,
+  RpgEmprisePacages,
+  RpgPacageResult,
+  RpgParcelle,
+  RpgZoneExploitation,
+} from '#types/rpg'
 
 /** Département sur 3 caractères (076, 02A et 02B pour la Corse…), puis 6 chiffres. */
 export const PACAGE_FORMAT = /^(\d{3}|02[AB])\d{6}$/
@@ -61,6 +67,16 @@ export async function findParcellePacage(
     { millesime, rpgId: parcelle.rpgId, x: String(x), y: String(y) },
     onCancelable
   )
+}
+
+/** PACAGE des parcelles d'une emprise, de côté 0,25° au plus. */
+export function loadEmprisePacages(millesime: string, emprise: Bbox) {
+  return loadRpgProp<RpgEmprisePacages>('rpgEmprisePacages', { millesime, bbox: emprise.join(',') })
+}
+
+/** Exploitations Viz'eau de la zone de l'utilisateur, avec leurs parcelles du millésime. */
+export function loadZoneExploitations(millesime: string) {
+  return loadRpgProp<RpgZoneExploitation[]>('rpgZoneExploitations', { millesime })
 }
 
 /** La recherche par PACAGE n'est proposée que si le serveur lit les Parquet du RPG. */
