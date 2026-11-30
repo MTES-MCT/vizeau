@@ -10,7 +10,9 @@ import type { SelectedParcelle } from '~/components/map/parcelles-selection-map'
 import CulturesRepartition from '~/components/parcelle/parcelles-workspace/cultures-repartition'
 import ExploitationsGrouping from '~/components/parcelle/parcelles-workspace/exploitations-grouping'
 import ParcelleItem from '~/components/parcelle/parcelles-workspace/parcelle-item'
-import PacagesGrouping from '~/components/parcelle/parcelles-workspace/pacages-grouping'
+import PacagesGrouping, {
+  type TargetedPacage,
+} from '~/components/parcelle/parcelles-workspace/pacages-grouping'
 import ParcellesDrawer from '~/components/parcelle/parcelles-workspace/parcelles-drawer'
 import {
   formatHectares,
@@ -55,6 +57,9 @@ export type SelectionPanelProps = {
   zoneExploitations: ZoneExploitations
   /** PACAGE des parcelles de la sélection, pour les ranger toutes par PACAGE. */
   selectionPacages: SelectionPacages
+  /** PACAGE dont le tiroir doit s'ouvrir et prendre le focus. */
+  targetedPacage?: TargetedPacage | null
+  onTargetedPacageReached?: () => void
   /** Regroupement de la liste, gardé par l'écran parent pour suivre la méthode d'ajout. */
   groupBy: GroupBy
   onGroupByChange: (groupBy: GroupBy) => void
@@ -74,6 +79,8 @@ export default function SelectionPanel({
   pacages,
   zoneExploitations,
   selectionPacages,
+  targetedPacage,
+  onTargetedPacageReached,
   groupBy,
   onGroupByChange,
 }: SelectionPanelProps) {
@@ -100,6 +107,13 @@ export default function SelectionPanel({
   // Exploitation Viz'eau de la parcelle, sinon celle du PACAGE qui a servi à l'ajouter
   const getOutsideExploitationName = (rpgId: string) =>
     zoneExploitations.getExploitation(rpgId)?.name ?? pacages?.getExploitant(rpgId)
+  // Regroupées par identifiant, sinon par nom du déclarant du PACAGE
+  const getOutsideExploitation = (rpgId: string) => {
+    const zone = zoneExploitations.getExploitation(rpgId)
+    if (zone) return { key: zone.id, name: zone.name }
+    const exploitant = pacages?.getExploitant(rpgId)
+    return exploitant ? { key: `pacage:${exploitant}`, name: exploitant } : undefined
+  }
   const getExploitationName = (parcelle: SelectedParcelle) => {
     if (!parcelleExploitations) return undefined
     const projectName = parcelleExploitations.get(parcelle.rpgId)?.name
@@ -247,7 +261,9 @@ export default function SelectionPanel({
             parcelles={filteredParcelles}
             addedParcelleIds={addedParcelleIds}
             exploitations={exploitations!}
-            getOutsideExploitationName={getOutsideExploitationName}
+            getOutsideExploitation={getOutsideExploitation}
+            zoneStatus={zoneExploitations.status}
+            onZoneRetry={zoneExploitations.retry}
             isFiltered={cultureFilter.length > 0 || Boolean(exploitationNeedle)}
             onParcelleClick={onParcelleClick}
             onParcelleRemove={onParcelleRemove}
@@ -260,6 +276,8 @@ export default function SelectionPanel({
             addedParcelleIds={addedParcelleIds}
             pacages={pacages}
             selectionPacages={selectionPacages}
+            targetedPacage={targetedPacage}
+            onTargetedPacageReached={onTargetedPacageReached}
             isFiltered={cultureFilter.length > 0 || Boolean(exploitationNeedle)}
             onParcelleClick={onParcelleClick}
             onParcelleRemove={onParcelleRemove}

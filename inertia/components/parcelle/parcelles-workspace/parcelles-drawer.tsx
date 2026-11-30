@@ -1,6 +1,6 @@
 import { fr } from '@codegouvfr/react-dsfr'
 import { Tooltip } from '@codegouvfr/react-dsfr/Tooltip'
-import { useId, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
 import CulturesRepartition from '~/components/parcelle/parcelles-workspace/cultures-repartition'
 import { plural } from '~/components/parcelle/parcelles-workspace/selection'
@@ -17,6 +17,13 @@ type ParcellesDrawerProps = {
   culturesSegments?: StackedProgressBarSegment[]
   /** `removed` : tiroir des parcelles retirées, en rouge. */
   variant?: 'default' | 'removed'
+  /** Change à chaque demande d'ouvrir le tiroir et d'y amener le focus, depuis la fiche. */
+  focusRequest?: number
+  /**
+   * Appelé une fois le focus amené : le parent retire la demande, sans quoi le tiroir le
+   * reprendrait à chaque remontage (filtre, recherche de PACAGE…).
+   */
+  onFocusRequestHandled?: () => void
   children: ReactNode
 }
 
@@ -28,10 +35,35 @@ export default function ParcellesDrawer({
   newCount = 0,
   culturesSegments = [],
   variant = 'default',
+  focusRequest,
+  onFocusRequestHandled,
   children,
 }: ParcellesDrawerProps) {
   // Fermé par défaut : la liste des exploitations reste lisible au fil des ajouts
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useState(focusRequest !== undefined)
+  const headerRef = useRef<HTMLButtonElement>(null)
+
+  const sectionRef = useRef<HTMLElement>(null)
+  // Demandes de défilement, traitées une fois le tiroir ouvert : un compteur, pour que chaque
+  // demande change l'état, même deux demandes de même numéro
+  const [scrollRequest, setScrollRequest] = useState(0)
+
+  // Le focus suit le tiroir demandé, et la liste défile jusqu'à lui
+  useEffect(() => {
+    if (focusRequest === undefined) return
+    setIsOpen(true)
+    setScrollRequest((count) => count + 1)
+    // Sans défilement immédiat : il viendrait contrarier l'animation
+    headerRef.current?.focus({ preventScroll: true })
+    onFocusRequestHandled?.()
+    // Seule une nouvelle demande compte, pas un nouveau rappel
+  }, [focusRequest])
+
+  // Le haut du tiroir remonte en haut du panneau, sa liste dessous. Après l'ouverture : le contenu
+  // ajouté permet de remonter même le dernier tiroir.
+  useEffect(() => {
+    if (scrollRequest > 0 && sectionRef.current) scrollToTop(sectionRef.current)
+  }, [scrollRequest])
   const contentId = useId()
   const mentionColor = fr.colors.decisions.text.mention.grey.default
 
@@ -42,7 +74,7 @@ export default function ParcellesDrawer({
     : fr.colors.decisions.border.plain.blueFrance.default
 
   return (
-    <section style={{ border: `1px solid ${borderColor}` }}>
+    <section ref={sectionRef} style={{ border: `1px solid ${borderColor}` }}>
       <div
         style={{
           backgroundColor: isOpen ? fr.colors.decisions.background.alt.grey.default : undefined,
@@ -53,6 +85,7 @@ export default function ParcellesDrawer({
         {/* L'infobulle, elle-même un bouton, reste hors du bouton qui ouvre le tiroir */}
         <div className="flex items-start">
           <button
+            ref={headerRef}
             type="button"
             className="flex flex-1 items-start gap-1 min-w-0 text-left cursor-pointer fr-p-3v"
             aria-expanded={isOpen}
@@ -114,4 +147,49 @@ export default function ParcellesDrawer({
       </div>
     </section>
   )
+}
+
+/** Durée de l'animation de défilement vers un tiroir, en millisecondes. */
+const SCROLL_DURATION_MS = 400
+
+/**
+ * Fait défiler le panneau qui contient l'élément jusqu'à amener celui-ci en haut, sous la marge
+ * intérieure du panneau. Contrairement à `scrollIntoView`, la page ne défile pas, ce qui compte
+ * quand l'espace de travail est intégré à une page. L'animation est faite ici : le défilement
+ * `smooth` natif n'est qu'une indication, que certains navigateurs ignorent selon leurs réglages.
+ */
+function scrollToTop(element: HTMLElement) {
+  let container = element.parentElement
+  while (container && !/(auto|scroll)/.test(getComputedStyle(container).overflowY)) {
+    container = container.parentElement
+  }
+  if (!container) return
+  const scroller = container
+  const paddingTop = Number.parseFloat(getComputedStyle(scroller).paddingTop) || 0
+  const start = scroller.scrollTop
+  const maxTop = scroller.scrollHeight - scroller.clientHeight
+  const target = Math.min(
+    maxTop,
+    Math.max(
+      0,
+      element.getBoundingClientRect().top -
+        scroller.getBoundingClientRect().top +
+        start -
+        paddingTop
+    )
+  )
+  // Sans animation pour qui a demandé à réduire les mouvements
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    scroller.scrollTop = target
+    return
+  }
+  const startTime = performance.now()
+  const step = (now: number) => {
+    const progress = Math.min(1, (now - startTime) / SCROLL_DURATION_MS)
+    // Départ rapide, arrivée en douceur
+    const eased = 1 - (1 - progress) ** 3
+    scroller.scrollTop = start + (target - start) * eased
+    if (progress < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
 }

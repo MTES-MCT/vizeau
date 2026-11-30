@@ -1,4 +1,5 @@
 import Button from '@codegouvfr/react-dsfr/Button'
+import { useEffect } from 'react'
 
 import type { SelectedParcelle } from '~/components/map/parcelles-selection-map'
 import ParcelleItem from '~/components/parcelle/parcelles-workspace/parcelle-item'
@@ -21,12 +22,19 @@ type PacagesGroupingProps = {
   pacages: PacagesDraft
   /** PACAGE des autres parcelles de la sélection, cherchés par emprise. */
   selectionPacages: SelectionPacages
+  /** PACAGE dont le tiroir doit s'ouvrir et prendre le focus, demandé depuis la fiche. */
+  targetedPacage?: TargetedPacage | null
+  /** Appelé une fois le tiroir demandé ouvert : la demande ne vaut qu'une fois. */
+  onTargetedPacageReached?: () => void
   /** Filtre actif : les tiroirs sans parcelle filtrée sont masqués. */
   isFiltered?: boolean
   onParcelleClick: (parcelle: SelectedParcelle) => void
   onParcelleRemove: (parcelle: SelectedParcelle) => void
   onParcellesRemove: (parcelles: SelectedParcelle[]) => void
 }
+
+/** Demande d'ouvrir le tiroir d'un PACAGE : `request` change à chaque demande. */
+export type TargetedPacage = { pacage: string; request: number }
 
 const listClassName = 'flex flex-col fr-mb-0 fr-mt-1w'
 const listStyle = { listStyle: 'none', padding: 0 }
@@ -42,6 +50,8 @@ export default function PacagesGrouping({
   addedParcelleIds,
   pacages,
   selectionPacages,
+  targetedPacage,
+  onTargetedPacageReached,
   isFiltered = false,
   onParcelleClick,
   onParcelleRemove,
@@ -116,8 +126,28 @@ export default function PacagesGrouping({
     </ul>
   )
 
+  const getFocusRequest = (pacage: string) =>
+    targetedPacage?.pacage === pacage ? targetedPacage.request : undefined
+
   const countNew = (list: SelectedParcelle[]) =>
     list.filter((p) => addedParcelleIds.has(p.rpgId)).length
+
+  const visibleGroups = isFiltered ? groups.filter((g) => g.parcelles.length > 0) : groups
+
+  // Le tiroir d'un PACAGE trouvé par emprise n'apparaît qu'une fois la recherche faite : la demande
+  // l'attend. Toujours sans tiroir ensuite (masqué par un filtre…), elle est abandonnée : le tiroir
+  // ne doit pas prendre le focus plus tard, quand l'utilisateur sera ailleurs.
+  const drawerKeys = new Set([
+    ...visibleGroups.map(({ group }) => group.pacage),
+    ...otherDrawers.map(({ key }) => key),
+  ])
+  const isTargetMissing = targetedPacage ? !drawerKeys.has(targetedPacage.pacage) : false
+  // Les parcelles cherchées attendent aussi la pause qui précède la requête, sans chargement
+  const isSearchDone = searching.length === 0 && !selectionPacages.isLoading
+  useEffect(() => {
+    if (isTargetMissing && isSearchDone) onTargetedPacageReached?.()
+    // Seules comptent une nouvelle demande et la fin de la recherche
+  }, [targetedPacage?.request, isSearchDone])
 
   if (groups.length === 0 && otherDrawers.length === 0) {
     return (
@@ -128,8 +158,6 @@ export default function PacagesGrouping({
       />
     )
   }
-
-  const visibleGroups = isFiltered ? groups.filter((g) => g.parcelles.length > 0) : groups
 
   if (visibleGroups.length === 0 && otherDrawers.length === 0) {
     return (
@@ -164,6 +192,8 @@ export default function PacagesGrouping({
         return (
           <ParcellesDrawer
             key={group.pacage}
+            focusRequest={getFocusRequest(group.pacage)}
+            onFocusRequestHandled={onTargetedPacageReached}
             title={`PACAGE ${group.pacage}`}
             summary={[
               plural(selectedCount, 'parcelle'),
@@ -200,6 +230,8 @@ export default function PacagesGrouping({
       {otherDrawers.map(({ key, title, list }) => (
         <ParcellesDrawer
           key={key}
+          focusRequest={getFocusRequest(key)}
+          onFocusRequestHandled={onTargetedPacageReached}
           title={title}
           summary={[plural(list.length, 'parcelle'), `${formatSurface(list)} ha`].join(' · ')}
           newCount={countNew(list)}

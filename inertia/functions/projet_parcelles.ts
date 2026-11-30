@@ -12,7 +12,9 @@ import type { SelectedParcelleFormData } from '~/components/projets/form/projet-
 export type ExploitationParcelle = Pick<
   Data.Parcelle,
   'id' | 'year' | 'rpgId' | 'surface' | 'cultureCode' | 'centroid'
->
+> &
+  // Commentaire de l'utilisateur, quand la page le charge avec les parcelles
+  Partial<Pick<Data.Parcelle, 'comment'>>
 
 export type ProjetExploitation = {
   id: string
