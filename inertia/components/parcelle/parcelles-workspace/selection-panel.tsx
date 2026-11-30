@@ -189,25 +189,23 @@ export default function SelectionPanel({
     0
   )
   const removedSection = removedParcelles.length > 0 && (
-    <div className="fr-mt-3w">
-      <ParcellesDrawer
-        variant="removed"
-        title={`${plural(removedParcelles.length, 'parcelle')} retirée${removedParcelles.length > 1 ? 's' : ''}`}
-        summary={`−${formatHectares(removedSurface)} ha · seront détachées de la sélection initiale à la validation`}
-      >
-        <ul className={listClassName} style={listStyle}>
-          {removedParcelles.map((parcelle) => (
-            <ParcelleItem
-              key={parcelle.rpgId}
-              parcelle={parcelle}
-              exploitationName={getExploitationName(parcelle)}
-              onClick={onParcelleClick}
-              onRestore={onParcelleRestore}
-            />
-          ))}
-        </ul>
-      </ParcellesDrawer>
-    </div>
+    <ParcellesDrawer
+      variant="removed"
+      title={`${plural(removedParcelles.length, 'parcelle')} retirée${removedParcelles.length > 1 ? 's' : ''}`}
+      summary={`−${formatHectares(removedSurface)} ha · seront détachées de la sélection initiale à la validation`}
+    >
+      <ul className={listClassName} style={listStyle}>
+        {removedParcelles.map((parcelle) => (
+          <ParcelleItem
+            key={parcelle.rpgId}
+            parcelle={parcelle}
+            exploitationName={getExploitationName(parcelle)}
+            onClick={onParcelleClick}
+            onRestore={onParcelleRestore}
+          />
+        ))}
+      </ul>
+    </ParcellesDrawer>
   )
 
   if (parcelles.length === 0) {
@@ -217,7 +215,7 @@ export default function SelectionPanel({
           label={`Aucune parcelle sélectionnée pour le RPG ${millesime}`}
           illustrativeIcon="fr-icon-collage-line"
         />
-        {removedSection}
+        {removedSection && <div className="fr-mt-3w">{removedSection}</div>}
       </div>
     )
   }
@@ -236,6 +234,9 @@ export default function SelectionPanel({
         </p>
         <CulturesRepartition segments={culturesSegments} />
       </section>
+
+      {/* En haut, et non au bout d'une longue liste : un retrait en attente doit se voir */}
+      {removedSection && <div className="fr-mb-2w">{removedSection}</div>}
 
       {canGroupBy && (
         <div className="fr-pb-3v">
@@ -306,8 +307,6 @@ export default function SelectionPanel({
           </ul>
         )}
       </div>
-
-      {removedSection}
     </div>
   )
 }
