@@ -95,7 +95,11 @@ export default function ParcellesDrawer({
          * Tout l'en-tête ouvre le tiroir : le clic sur le titre, seul bouton (pour le clavier),
          * remonte jusqu'ici. L'action, elle-même un bouton, est ignorée.
          */}
-        <div className="flex items-start gap-2 fr-p-3v cursor-pointer" onClick={toggle}>
+        <div
+          // Sous le résumé, la barre des cultures suit de près : elle fait partie de l'en-tête
+          className={`flex items-start gap-2 fr-px-3v fr-pt-3v ${culturesSegments.length > 0 ? 'fr-pb-1v' : 'fr-pb-3v'} cursor-pointer`}
+          onClick={toggle}
+        >
           <span className="flex flex-col flex-1 min-w-0">
             <span className="flex items-center gap-1">
               <button
