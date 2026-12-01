@@ -7,7 +7,7 @@ const meta = {
   tags: ['autodocs'],
   decorators: [
     (Story: React.ComponentType) => (
-      <div style={{ height: '200px' }}>
+      <div style={{ height: '360px' }}>
         <Story />
       </div>
     ),
@@ -132,6 +132,54 @@ export const AvecGroupes = () => {
           console.log('Option mise à jour :', updatedOption)
           handleOptionChange(updatedOption)
         }}
+      />
+    </div>
+  )
+}
+
+const ESTIMATIONS = [
+  { value: 'P1', label: 'P1 non exonérable, priorisable', count: 18 },
+  { value: 'P2', label: 'P2 non exonérable, non priorisable', count: 96 },
+  { value: 'P3', label: 'P3 exonérable', count: 161 },
+]
+
+export const AvecRechercheEtCompteurs = () => {
+  const [selected, setSelected] = useState<Set<string>>(new Set(['P1']))
+  return (
+    <div className="relative">
+      <SelectorMenu
+        searchPlaceholder="Rechercher un niveau"
+        onClearAll={() => setSelected(new Set())}
+        options={ESTIMATIONS.map((opt) => ({
+          ...opt,
+          group: 'Niveaux',
+          isSelected: selected.has(opt.value),
+        }))}
+        onOptionChange={(option) =>
+          setSelected((prev) => {
+            const next = new Set(prev)
+            option.isSelected ? next.add(option.value) : next.delete(option.value)
+            return next
+          })
+        }
+      />
+    </div>
+  )
+}
+
+export const ChoixUnique = () => {
+  const [value, setValue] = useState('dept')
+  return (
+    <div className="relative">
+      <SelectorMenu
+        type="radio"
+        options={[
+          { value: 'france', label: 'France entière', count: 991 },
+          { value: 'bassin', label: 'Bassin Seine-Normandie', count: 632 },
+          { value: 'region', label: 'Centre-Val de Loire', count: 727 },
+          { value: 'dept', label: 'Eure-et-Loir (28)', count: 443 },
+        ].map((opt) => ({ ...opt, group: 'Territoire', isSelected: opt.value === value }))}
+        onOptionChange={(option) => setValue(option.value)}
       />
     </div>
   )

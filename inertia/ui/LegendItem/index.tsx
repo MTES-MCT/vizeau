@@ -1,10 +1,15 @@
 import { Checkbox } from '@codegouvfr/react-dsfr/Checkbox'
+import { ReactNode } from 'react'
+import { fr } from '@codegouvfr/react-dsfr'
 import { Tooltip } from '@codegouvfr/react-dsfr/Tooltip'
 
 export type LegendItemProps = {
   hint?: string
   label: string
   color?: string
+  symbol?: ReactNode
+  count?: number
+  description?: string
   checked: boolean
   disabled?: boolean
   onChange: () => void
@@ -14,6 +19,9 @@ export default function LegendItem({
   hint,
   label,
   color,
+  symbol,
+  count,
+  description,
   checked,
   disabled,
   onChange,
@@ -25,8 +33,9 @@ export default function LegendItem({
       options={[
         {
           label: (
-            <div className="flex items-center gap-2">
-              {color && (
+            <div className="flex items-center gap-2 w-full">
+              {symbol}
+              {!symbol && color && (
                 <div
                   className={`w-3 h-3 rounded-full shrink-0 ${color}`}
                   style={{ backgroundColor: color }}
@@ -40,8 +49,20 @@ export default function LegendItem({
                   </span>
                 )}
               </span>
+              {count !== undefined && (
+                <span
+                  className="fr-text--xs fr-mb-0 fr-ml-auto"
+                  style={{
+                    color: fr.colors.decisions.text.mention.grey.default,
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {count.toLocaleString('fr-FR')}
+                </span>
+              )}
             </div>
           ),
+          hintText: description,
           nativeInputProps: {
             name: label.toLowerCase(),
             value: label.toLowerCase(),

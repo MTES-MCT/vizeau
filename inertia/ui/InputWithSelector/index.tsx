@@ -10,6 +10,10 @@ export type OptionType<T> = {
   isSelected: boolean
   group?: string
   actions?: DropdownAction<T>[]
+  count?: number
+  /** Contenu affiché à la place du libellé (badge…) ; le libellé sert alors à la recherche. */
+  content?: React.ReactNode
+  isDisabled?: boolean
 }
 
 export type InputWithSelectorProps<T> = {

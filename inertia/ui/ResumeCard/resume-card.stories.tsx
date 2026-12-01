@@ -42,6 +42,12 @@ const meta = {
     hint: {
       control: 'text',
     },
+    titleSuffix: {
+      control: 'text',
+    },
+    alert: {
+      control: 'object',
+    },
     onClick: {
       action: 'clicked',
       control: false,
@@ -87,5 +93,41 @@ export const SansIcone = {
 export const AvecAction = {
   args: {
     onClick: () => alert('Card clicked!'),
+  },
+}
+
+export const AvecPrecisionDuTitre = {
+  args: {
+    title: 'Nb de prélèvements > seuil 80 % EDCH',
+    titleSuffix: "(seuil d'exonération)",
+    value: '65',
+    label: 'voir les substances →',
+  },
+}
+
+export const AvecAlerte = {
+  args: {
+    title: 'Nb de prélèvements > seuil 90 % EDCH',
+    titleSuffix: '(seuil de priorité)',
+    value: '61',
+    label: 'voir les substances →',
+    color: fr.colors.decisions.text.default.error.default,
+    iconId: 'fr-icon-alarm-warning-line',
+    alert: {
+      text: 'Seuil de priorité atteint : 61 prélèvements au-dessus de 90 % pour un même critère',
+      severity: 'error',
+    },
+  },
+}
+
+export const AvecAvertissement = {
+  args: {
+    title: 'Nb de prélèvements > seuil 90 % EDCH',
+    value: '1',
+    color: fr.colors.decisions.text.default.error.default,
+    alert: {
+      text: 'Bientôt : un prélèvement de plus au-dessus de 90 % suffirait pour la priorité',
+      severity: 'warning',
+    },
   },
 }

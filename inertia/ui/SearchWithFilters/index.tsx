@@ -1,5 +1,6 @@
 import { ChangeEvent, ReactNode, useState } from 'react'
 
+import { fr } from '@codegouvfr/react-dsfr'
 import { SearchBar } from '@codegouvfr/react-dsfr/SearchBar'
 import Button from '@codegouvfr/react-dsfr/Button'
 import SmallSection from '~/ui/SmallSection'
@@ -8,6 +9,7 @@ export type SearchWithFiltersProps = {
   searchPlaceholder?: string
   onSearchChange: (e: ChangeEvent<HTMLInputElement>) => void
   defaultSearchValue?: string
+  activeFiltersCount?: number
   children?: ReactNode
 }
 
@@ -15,6 +17,7 @@ export default function SearchWithFilters({
   searchPlaceholder = 'Rechercher',
   onSearchChange,
   defaultSearchValue = '',
+  activeFiltersCount = 0,
   children,
 }: SearchWithFiltersProps) {
   const [showFilters, setShowFilters] = useState(false)
@@ -36,12 +39,39 @@ export default function SearchWithFilters({
           )}
         />
         {children && (
-          <Button
-            title="Affichage des filtres"
-            iconId="fr-icon-filter-line"
-            priority={showFilters ? 'primary' : 'secondary'}
-            onClick={() => setShowFilters(!showFilters)}
-          />
+          <div style={{ position: 'relative' }}>
+            <Button
+              title={
+                activeFiltersCount > 0
+                  ? `Affichage des filtres (${activeFiltersCount} actif${activeFiltersCount > 1 ? 's' : ''})`
+                  : 'Affichage des filtres'
+              }
+              iconId="fr-icon-filter-line"
+              priority={showFilters ? 'primary' : 'secondary'}
+              onClick={() => setShowFilters(!showFilters)}
+              nativeButtonProps={{ 'aria-expanded': showFilters }}
+            />
+            {activeFiltersCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute fr-text--xs fr-mb-0 fr-px-1v text-center"
+                style={{
+                  top: -6,
+                  right: -6,
+                  minWidth: 18,
+                  height: 18,
+                  borderRadius: 9,
+                  lineHeight: '18px',
+                  fontWeight: 700,
+                  color: fr.colors.decisions.text.inverted.grey.default,
+                  background: fr.colors.decisions.background.flat.error.default,
+                  pointerEvents: 'none',
+                }}
+              >
+                {activeFiltersCount}
+              </span>
+            )}
+          </div>
         )}
       </div>
 

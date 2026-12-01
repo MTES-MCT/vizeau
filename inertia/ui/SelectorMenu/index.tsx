@@ -1,8 +1,10 @@
 import { fr } from '@codegouvfr/react-dsfr'
 import { groupBy } from 'lodash-es'
+import Button from '@codegouvfr/react-dsfr/Button'
+import Input from '@codegouvfr/react-dsfr/Input'
 import DropdownItem from '../InputWithSelector/dropdown-item'
 import { OptionType } from '../InputWithSelector'
-import React from 'react'
+import React, { useId, useState } from 'react'
 
 const MENU_MAX_HEIGHT = '190px'
 const MENU_Z_INDEX = 9999
@@ -13,6 +15,9 @@ export type SelectorMenuProps<T extends string | number> = {
   placeholder?: string
   isMenuFullWidth?: boolean
   additionalActions?: React.ReactNode
+  searchPlaceholder?: string
+  onClearAll?: () => void
+  type?: 'checkbox' | 'radio'
   onOptionChange: (updatedOption: OptionType<T>) => void
 }
 
@@ -39,13 +44,18 @@ function GroupHeader({ groupName }: GroupHeaderProps) {
 
 type OptionGroupProps<T extends string | number> = {
   groupName: string
+  /** Nom des boutons radio, propre à chaque menu pour ne pas mêler deux menus d'une même page. */
+  name: string
   options: OptionType<T>[]
+  type?: 'checkbox' | 'radio'
   onToggle: (value: T) => void
 }
 
 function OptionGroup<T extends string | number>({
   groupName,
+  name,
   options,
+  type,
   onToggle,
 }: OptionGroupProps<T>) {
   return (
@@ -56,6 +66,8 @@ function OptionGroup<T extends string | number>({
           key={option.value}
           item={option}
           onToggle={onToggle}
+          type={type}
+          name={name}
           isLast={index === options.length - 1}
         />
       ))}
@@ -69,21 +81,37 @@ export default function SelectorMenu<T extends string | number>({
   isMenuFullWidth = false,
   onOptionChange,
   additionalActions,
+  searchPlaceholder,
+  onClearAll,
+  type = 'checkbox',
 }: SelectorMenuProps<T>) {
+  const [searchTerm, setSearchTerm] = useState('')
+  const menuId = useId()
+  const normalize = (text: string) =>
+    text
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+  const visibleOptions = searchTerm
+    ? options?.filter((opt) => normalize(opt.label).includes(normalize(searchTerm)))
+    : options
+
   const handleToggle = (value: T) => {
     const optionToUpdate = options?.find((opt) => opt.value === value)
     if (!optionToUpdate) return
 
     const updatedOption = {
       ...optionToUpdate,
-      isSelected: !optionToUpdate.isSelected,
+      // Un bouton radio ne se désélectionne pas en cliquant à nouveau dessus
+      isSelected: type === 'radio' ? true : !optionToUpdate.isSelected,
     }
     onOptionChange(updatedOption)
   }
 
-  const optionsByGroup = groupBy(options ?? [], (opt) => opt.group || '')
+  const optionsByGroup = groupBy(visibleOptions ?? [], (opt) => opt.group || '')
   const groupNames = Object.keys(optionsByGroup)
-  const hasOptions = options && options.length > 0
+  const hasOptions = visibleOptions && visibleOptions.length > 0
+  const hasSelection = options?.some((opt) => opt.isSelected)
 
   return (
     <div
@@ -94,30 +122,69 @@ export default function SelectorMenu<T extends string | number>({
         right: 0,
         zIndex: MENU_Z_INDEX,
         background: fr.colors.decisions.background.default.grey.default,
-        maxHeight: MENU_MAX_HEIGHT,
         width: isMenuFullWidth ? '100%' : 'fit-content',
-        overflowY: 'auto',
-        overflowX: 'hidden',
       }}
-      role={hasOptions ? 'listbox' : 'presentation'}
     >
-      {hasOptions ? (
-        groupNames.map((groupName) => (
-          <OptionGroup
-            key={groupName}
-            groupName={groupName}
-            options={optionsByGroup[groupName]}
-            onToggle={handleToggle}
-          />
-        ))
-      ) : (
-        <div
-          className="w-full italic text-center"
-          style={{ color: fr.colors.decisions.text.mention.grey.default }}
-        >
-          {placeholder || MENU_PLACEHOLDER}
+      {/* L'en-tête reste hors de la zone qui défile pour garder la recherche visible */}
+      {(searchPlaceholder || onClearAll) && (
+        <div className="flex flex-col gap-1">
+          {searchPlaceholder && (
+            <Input
+              label={searchPlaceholder}
+              hideLabel
+              className="fr-mb-1v"
+              nativeInputProps={{
+                type: 'search',
+                placeholder: searchPlaceholder,
+                value: searchTerm,
+                autoComplete: 'off',
+                onChange: (e) => setSearchTerm(e.target.value),
+              }}
+            />
+          )}
+          {/* En tête de liste mais hors défilement ; toujours affiché, grisé sans sélection,
+              pour ne pas décaler les options au premier clic */}
+          {onClearAll && (
+            <Button
+              type="button"
+              size="small"
+              priority="tertiary no outline"
+              className="self-end"
+              disabled={!hasSelection}
+              onClick={onClearAll}
+            >
+              Tout décocher
+            </Button>
+          )}
         </div>
       )}
+
+      <div
+        className="flex flex-col gap-1"
+        style={{ maxHeight: MENU_MAX_HEIGHT, overflowY: 'auto', overflowX: 'hidden' }}
+        role={hasOptions ? 'listbox' : undefined}
+        aria-multiselectable={hasOptions && type === 'checkbox' ? true : undefined}
+      >
+        {hasOptions ? (
+          groupNames.map((groupName) => (
+            <OptionGroup
+              key={groupName}
+              groupName={groupName}
+              name={`${menuId}-${groupName}`}
+              options={optionsByGroup[groupName]}
+              type={type}
+              onToggle={handleToggle}
+            />
+          ))
+        ) : (
+          <div
+            className="w-full italic text-center"
+            style={{ color: fr.colors.decisions.text.mention.grey.default }}
+          >
+            {placeholder || MENU_PLACEHOLDER}
+          </div>
+        )}
+      </div>
 
       {additionalActions && <div className="w-full">{additionalActions}</div>}
     </div>

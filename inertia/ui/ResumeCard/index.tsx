@@ -6,6 +6,7 @@ import './resume-card.css'
 
 export type ResumeCardProps = {
   title: string
+  titleSuffix?: string
   size?: 'sm' | 'md'
   value: string | number | null
   label?: string
@@ -13,15 +14,18 @@ export type ResumeCardProps = {
   color?: string
   iconId?: string
   hint?: string | React.ReactNode
+  alert?: { text: string; severity: 'error' | 'warning' }
   loading?: boolean
   onClick?: () => void
 }
 export default function ResumeCard({
   title,
+  titleSuffix,
   size = 'md',
   value,
   label,
   hint,
+  alert,
   priority = 'primary',
   color = fr.colors.decisions.text.title.blueFrance.default,
   iconId,
@@ -51,7 +55,18 @@ export default function ResumeCard({
             style={{ color: color }}
           />
         )}
-        <span className={`${size === 'sm' ? 'text-lg' : 'text-xl'} font-bold fr-m-0`}>{title}</span>
+        <span className={`${size === 'sm' ? 'text-lg' : 'text-xl'} font-bold fr-m-0`}>
+          {title}
+          {titleSuffix && (
+            <span
+              className="font-normal"
+              style={{ color: fr.colors.decisions.text.mention.grey.default }}
+            >
+              {' '}
+              {titleSuffix}
+            </span>
+          )}
+        </span>
       </div>
 
       <div>
@@ -66,6 +81,21 @@ export default function ResumeCard({
           >
             {value}
           </span>
+        )}
+
+        {alert && (
+          <p
+            className="flex gap-1 items-start fr-text--sm fr-my-1v font-bold"
+            style={{
+              color:
+                alert.severity === 'error'
+                  ? fr.colors.decisions.text.default.error.default
+                  : fr.colors.decisions.text.default.warning.default,
+            }}
+          >
+            <span className="fr-icon-warning-fill fr-icon--sm" aria-hidden="true" />
+            {alert.text}
+          </p>
         )}
 
         {label && (
