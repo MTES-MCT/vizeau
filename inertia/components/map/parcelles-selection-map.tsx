@@ -352,15 +352,21 @@ const ParcellesSelectionMapContent = forwardRef<
 
       if (unavailableParcelleIdsRef.current.includes(parcelle.rpgId)) return
 
+      const centroid = getCentroid(feature.geometry)
       onParcelleToggle({
         rpgId: parcelle.rpgId,
         surface: parcelle.surface,
         cultureCode: parcelle.cultureCode,
-        centroid: getCentroid(feature.geometry),
+        centroid,
       })
 
       // La sélection se modifie sur la carte : la mise en avant masquerait le résultat du clic
       clearFocus()
+
+      // La carte se centre sur la parcelle cliquée, et s'en rapproche si elle est vue de loin
+      if (mapRef.current) {
+        zoomOnPoint(mapRef.current, centroid ? [centroid.x, centroid.y] : e.lngLat, FOCUS_ZOOM)
+      }
     },
     [onParcelleToggle]
   )
