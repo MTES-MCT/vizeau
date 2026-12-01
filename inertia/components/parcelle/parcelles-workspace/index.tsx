@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type {
   AacEmprise,
@@ -13,7 +13,7 @@ import AddInstructions, {
 import ExploitationsMethod from '~/components/parcelle/parcelles-workspace/exploitations-method'
 import { usePacageSearchAvailable } from '~/components/parcelle/parcelles-workspace/pacage_search'
 import PacageMethod from '~/components/parcelle/parcelles-workspace/pacage-method'
-import PacageSuggestion from '~/components/parcelle/parcelles-workspace/pacage-suggestion'
+import ParcelleFiche from '~/components/parcelle/parcelles-workspace/parcelle-fiche'
 import PanelTabs, { PanelTab } from '~/components/parcelle/parcelles-workspace/panel-tabs'
 import type { ParcellesSelection } from '~/components/parcelle/parcelles-workspace/selection'
 import { useRemoveExploitationConfirm } from '~/components/parcelle/parcelles-workspace/remove-exploitation-modal'
@@ -28,7 +28,10 @@ import {
   useExploitationsDraft,
   type WorkspaceExploitations,
 } from '~/components/parcelle/parcelles-workspace/use_exploitations_draft'
-import { usePacagesDraft } from '~/components/parcelle/parcelles-workspace/use_pacages_draft'
+import {
+  type AddedPacage,
+  usePacagesDraft,
+} from '~/components/parcelle/parcelles-workspace/use_pacages_draft'
 import { useParcellesDraft } from '~/components/parcelle/parcelles-workspace/use_parcelles_draft'
 import WorkspaceFooter, {
   discardModal,
@@ -105,6 +108,15 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
   const exploitations = useExploitationsDraft(props.exploitations, millesime, draft)
   const isPacageSearchAvailable = usePacageSearchAvailable()
   const pacages = usePacagesDraft(millesime, draft, unavailableRpgIds?.[millesime])
+  // Parcelle dont la fiche est ouverte dans le panneau d'ajout
+  const [ficheParcelle, setFicheParcelle] = useState<SelectedParcelle | null>(null)
+  const selectedIds = useMemo(() => new Set(draft.selectedParcelleIds), [draft.selectedParcelleIds])
+  // Recherche du PACAGE de la parcelle ouverte
+  const ficheLookup = pacages.lookup?.rpgId === ficheParcelle?.rpgId ? pacages.lookup : null
+  const unavailableIds = useMemo(
+    () => new Set(unavailableRpgIds?.[millesime] ?? []),
+    [unavailableRpgIds, millesime]
+  )
   const pickerContainerRef = useRef<HTMLDivElement>(null)
   const removeExploitation = useRemoveExploitationConfirm({
     getSelectedCount: exploitations.getSelectedCount,
@@ -116,16 +128,29 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
   const defaultLayers = useDefaultLayers()
   const layers = props.layers ?? defaultLayers
 
+  const openFiche = (parcelle: SelectedParcelle) => {
+    setFicheParcelle(parcelle)
+    if (isPacageSearchAvailable) pacages.lookupParcelle(parcelle)
+  }
+
+  const closeFiche = () => {
+    setFicheParcelle(null)
+    pacages.closeLookup()
+  }
+
   // Réinitialisée à l'ouverture seulement, pas à chaque rendu du parent
   useEffect(() => {
     if (!isOpen) return
     draft.resetDraft()
     exploitations.reset()
     pacages.reset()
+    closeFiche()
     setMillesime(defaultMillesime)
   }, [isOpen])
 
   const handleMillesimeChange = (newMillesime: string) => {
+    // Les identifiants des parcelles changent d'un millésime à l'autre
+    closeFiche()
     setMillesime(newMillesime)
     props.onMillesimeChange?.(newMillesime)
   }
@@ -133,6 +158,7 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
   // Le panneau de droite montre la sélection rangée selon la méthode d'ajout choisie
   const handleMethodChange = (newMethod: MethodValue) => {
     setMethod(newMethod)
+    closeFiche()
     const methodGroupBy = METHOD_GROUP_BY[newMethod]
     if (methodGroupBy) {
       setPanelTab('selection')
@@ -140,11 +166,24 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
     }
   }
 
-  // Une parcelle choisie sur la carte peut amener à proposer tout son PACAGE
-  const handleParcelleToggle = (parcelle: SelectedParcelle) => {
-    const isSelected = !draft.selectedParcelleIds.includes(parcelle.rpgId)
-    draft.toggleParcelle(parcelle)
-    if (isPacageSearchAvailable) pacages.onParcelleToggled(parcelle, isSelected)
+  // Une parcelle cliquée sur la carte est ajoutée et sa fiche s'ouvre. Déjà sélectionnée, elle
+  // le reste : on la retire explicitement, depuis la fiche ou la liste.
+  const handleParcelleClick = (parcelle: SelectedParcelle) => {
+    if (!selectedIds.has(parcelle.rpgId)) draft.addParcelles([parcelle])
+    openFiche(parcelle)
+  }
+
+  // Le PACAGE ajouté depuis la fiche se retrouve dans son tiroir, à droite
+  const addPacageFromFiche = (group: AddedPacage) => {
+    pacages.addMissing(group)
+    setPanelTab('selection')
+    setGroupBy('pacage')
+  }
+
+  // Une parcelle d'une liste : la carte la montre et sa fiche s'ouvre
+  const showParcelle = (parcelle: SelectedParcelle) => {
+    mapRef.current?.focusParcelle(parcelle)
+    openFiche(parcelle)
   }
 
   const requestClose = () => {
@@ -188,7 +227,19 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
         tabLabel: 'Ajouter',
         content: (
           <div className="flex flex-col gap-3">
-            {method === 'pacage' ? (
+            {ficheParcelle ? (
+              <ParcelleFiche
+                millesime={millesime}
+                parcelle={ficheParcelle}
+                lookup={ficheLookup}
+                selectedIds={selectedIds}
+                unavailableIds={unavailableIds}
+                onToggle={draft.toggleParcelle}
+                onAddMissing={addPacageFromFiche}
+                onRetry={() => pacages.lookupParcelle(ficheParcelle)}
+                onClose={closeFiche}
+              />
+            ) : method === 'pacage' ? (
               <PacageMethod pacages={pacages} />
             ) : method === 'exploitations' ? (
               <ExploitationsMethod
@@ -198,7 +249,10 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
                 pickerContainerRef={pickerContainerRef}
               />
             ) : (
-              <AddInstructions hasUnavailable={Boolean(unavailableRpgIds)} />
+              <AddInstructions
+                hasUnavailable={Boolean(unavailableRpgIds)}
+                isPacageSearchAvailable={isPacageSearchAvailable}
+              />
             )}
           </div>
         ),
@@ -214,22 +268,13 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
             onMillesimeChange={handleMillesimeChange}
             selectedParcelleIds={draft.selectedParcelleIds}
             unavailableParcelleIds={unavailableRpgIds?.[millesime]}
-            onParcelleToggle={handleParcelleToggle}
+            onParcelleToggle={handleParcelleClick}
             aacs={props.aacs}
             focus={props.mapFocus ?? {}}
             layers={layers.map}
             baseMap={props.baseMap}
             onBaseMapChange={props.onBaseMapChange}
-            markedParcelleId={pacages.suggestion?.rpgId}
-            overlay={
-              pacages.suggestion && (
-                <PacageSuggestion
-                  suggestion={pacages.suggestion}
-                  onAccept={pacages.acceptSuggestion}
-                  onDismiss={pacages.dismissSuggestion}
-                />
-              )
-            }
+            markedParcelleId={ficheParcelle?.rpgId}
           />
         ),
       }}
@@ -256,11 +301,7 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
               removedParcelles={draft.removedParcelles}
               onParcelleRestore={draft.toggleParcelle}
               onParcelleRemove={draft.toggleParcelle}
-              onParcelleClick={(parcelle) => {
-                // Le halo passe sur cette parcelle : la proposition désignerait la mauvaise
-                pacages.closeSuggestion()
-                mapRef.current?.focusParcelle(parcelle)
-              }}
+              onParcelleClick={showParcelle}
               exploitations={exploitations.isEnabled ? exploitations : undefined}
               pacages={isPacageSearchAvailable ? pacages : undefined}
               groupBy={groupBy}

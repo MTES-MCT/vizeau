@@ -23,19 +23,19 @@ export type AddedPacage = {
   parcelles: SelectedParcelle[]
 }
 
-/** Proposition d'ajouter tout le PACAGE d'une parcelle choisie sur la carte. */
-export type PacageSuggestion = AddedPacage & {
-  /** Parcelle choisie sur la carte, à l'origine de la proposition. */
-  rpgId: string
-  /** Parcelles du PACAGE qui ne sont pas encore sélectionnées. */
-  missing: SelectedParcelle[]
-}
+/** Parcelle sans PACAGE à montrer : hors de la zone de l'utilisateur, ou absente du millésime. */
+type NoPacage = 'outsideZone' | 'notFound'
+
+/** Recherche du PACAGE de la parcelle ouverte dans la fiche. */
+export type ParcelleLookup =
+  | { rpgId: string; status: 'loading' | 'error' | NoPacage }
+  | { rpgId: string; status: 'found'; group: AddedPacage }
 
 /**
  * Pause attendue après un clic avant de chercher le PACAGE de la parcelle : des clics rapprochés
  * ne déclenchent qu'une recherche, pour la dernière parcelle choisie.
  */
-const SUGGESTION_DELAY_MS = 300
+const LOOKUP_DELAY_MS = 300
 
 const notifySuccess = (message: string) => showFlashToasts({ success: { message } })
 
@@ -59,20 +59,16 @@ export function usePacagesDraft(
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [added, setAdded] = useState<Record<string, AddedPacage[]>>({})
-  const [suggested, setSuggested] = useState<(AddedPacage & { rpgId: string }) | null>(null)
-  // PACAGE dont l'utilisateur a masqué la proposition, par millésime
-  const [dismissed, setDismissed] = useState<Set<string>>(new Set())
+  const [lookup, setLookup] = useState<ParcelleLookup | null>(null)
   // Une réponse arrivée après un changement de millésime ou un autre clic est ignorée
   const requestId = useRef(0)
-  const suggestionRequestId = useRef(0)
-  const suggestionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const cancelSuggestionRequest = useRef<(() => void) | null>(null)
-  // Parcelle dont la recherche est en attente ou en cours
-  const pendingSuggestionRpgId = useRef<string | null>(null)
+  const lookupRequestId = useRef(0)
+  const lookupTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const cancelLookupRequest = useRef<(() => void) | null>(null)
   // PACAGE déjà reçus du serveur, par millésime et parcelle, avec toutes leurs parcelles (y
   // compris les indisponibles, filtrées à l'usage) : une parcelle voisine du même PACAGE se
-  // passe alors de requête. `null` : parcelle sans PACAGE connu dans la zone.
-  const knownPacages = useRef(new Map<string, AddedPacage | null>())
+  // passe alors de requête.
+  const knownPacages = useRef(new Map<string, AddedPacage | NoPacage>())
 
   const selectedIds = useMemo(() => new Set(selectedParcelleIds), [selectedParcelleIds])
   // Sélection à jour au retour d'une requête, la carte restant cliquable pendant la recherche
@@ -84,25 +80,28 @@ export function usePacagesDraft(
 
   // L'annulation n'arrête que l'attente côté navigateur : le serveur termine sa recherche. Le
   // délai avant envoi et les PACAGE déjà connus évitent, eux, les requêtes superflues.
-  const cancelPendingSuggestion = useCallback(() => {
-    suggestionRequestId.current++
-    clearTimeout(suggestionTimer.current)
-    cancelSuggestionRequest.current?.()
-    cancelSuggestionRequest.current = null
-    pendingSuggestionRpgId.current = null
+  const cancelPendingLookup = useCallback(() => {
+    lookupRequestId.current++
+    clearTimeout(lookupTimer.current)
+    cancelLookupRequest.current?.()
+    cancelLookupRequest.current = null
   }, [])
 
   // Pas de recherche lancée une fois le composant démonté
-  useEffect(() => cancelPendingSuggestion, [cancelPendingSuggestion])
+  useEffect(() => cancelPendingLookup, [cancelPendingLookup])
+
+  const closeLookup = useCallback(() => {
+    cancelPendingLookup()
+    setLookup(null)
+  }, [cancelPendingLookup])
 
   const clear = useCallback(() => {
     requestId.current++
-    cancelPendingSuggestion()
+    closeLookup()
     setValue('')
     setError(null)
     setIsLoading(false)
-    setSuggested(null)
-  }, [cancelPendingSuggestion])
+  }, [closeLookup])
 
   // Chaque millésime a ses propres parcelles : une recherche en cours n'est plus valable
   useEffect(clear, [millesime])
@@ -173,37 +172,35 @@ export function usePacagesDraft(
   }
 
   /**
-   * À appeler quand une parcelle est ajoutée ou retirée sur la carte : propose d'ajouter les
-   * autres parcelles de son PACAGE, ou retire la proposition liée à une parcelle désélectionnée.
+   * Cherche le PACAGE de la parcelle ouverte dans la fiche. Seule la dernière parcelle compte :
+   * la recherche précédente n'a plus d'objet.
    */
-  const onParcelleToggled = (parcelle: SelectedParcelle, isSelected: boolean) => {
-    if (!isSelected) {
-      // Retirée aussitôt ajoutée (double clic) : sa recherche n'a plus lieu d'être
-      if (pendingSuggestionRpgId.current === parcelle.rpgId) cancelPendingSuggestion()
-      setSuggested((current) => (current?.rpgId === parcelle.rpgId ? null : current))
-      return
-    }
-    // Seule la dernière parcelle choisie compte : la recherche précédente n'a plus d'objet
-    cancelPendingSuggestion()
-    const key = knownKey(millesime, parcelle.rpgId)
-    if (knownPacages.current.has(key)) {
-      const known = knownPacages.current.get(key)
-      setSuggested(known ? { ...known, rpgId: parcelle.rpgId } : null)
+  const lookupParcelle = (parcelle: SelectedParcelle) => {
+    cancelPendingLookup()
+    const { rpgId } = parcelle
+    const key = knownKey(millesime, rpgId)
+    const known = knownPacages.current.get(key)
+    if (known) {
+      setLookup(
+        typeof known === 'string'
+          ? { rpgId, status: known }
+          : { rpgId, status: 'found', group: known }
+      )
       return
     }
 
-    setSuggested(null)
-    const id = suggestionRequestId.current
-    pendingSuggestionRpgId.current = parcelle.rpgId
-    suggestionTimer.current = setTimeout(async () => {
+    setLookup({ rpgId, status: 'loading' })
+    const id = lookupRequestId.current
+    lookupTimer.current = setTimeout(async () => {
       try {
         const found = await findParcellePacage(parcelle, millesime, (cancel) => {
-          cancelSuggestionRequest.current = cancel
+          cancelLookupRequest.current = cancel
         })
-        // `null` : paramètres invalides, rien à retenir
-        if (!found) return
-        if (found.status !== 'found') {
-          knownPacages.current.set(key, null)
+        // `null` : paramètres invalides, comme une parcelle sans centroïde
+        const status = found?.status ?? 'notFound'
+        if (!found || found.status !== 'found') {
+          if (found) knownPacages.current.set(key, found.status)
+          if (id === lookupRequestId.current) setLookup({ rpgId, status: status as NoPacage })
           return
         }
         const group: AddedPacage = {
@@ -212,59 +209,26 @@ export function usePacagesDraft(
           parcelles: found.parcelles.map(toSelectedParcelle),
         }
         learn(group)
-        if (id !== suggestionRequestId.current) return
-        // Parcelle retirée entre-temps : la proposition n'a plus lieu d'être
-        if (!latestSelectedIds.current.has(parcelle.rpgId)) return
-        setSuggested({ ...group, rpgId: parcelle.rpgId })
+        if (id === lookupRequestId.current) setLookup({ rpgId, status: 'found', group })
       } catch {
-        // Proposition facultative : en cas d'échec ou d'annulation, la parcelle est ajoutée seule
+        // Annulée par une recherche plus récente, ou en échec : seul l'échec s'affiche
+        if (id === lookupRequestId.current) setLookup({ rpgId, status: 'error' })
       } finally {
-        if (id === suggestionRequestId.current) {
-          cancelSuggestionRequest.current = null
-          pendingSuggestionRpgId.current = null
-        }
+        if (id === lookupRequestId.current) cancelLookupRequest.current = null
       }
-    }, SUGGESTION_DELAY_MS)
+    }, LOOKUP_DELAY_MS)
   }
 
-  const suggestion: PacageSuggestion | null = useMemo(() => {
-    if (!suggested || dismissed.has(`${millesime}:${suggested.pacage}`)) return null
-    // Rattachées à une autre exploitation : ni proposées ni retenues avec le PACAGE
-    const parcelles = suggested.parcelles.filter((p) => !unavailableIds.has(p.rpgId))
-    const missing = parcelles.filter((p) => !selectedIds.has(p.rpgId))
-    return missing.length > 0 ? { ...suggested, parcelles, missing } : null
-  }, [suggested, dismissed, millesime, selectedIds, unavailableIds])
-
-  const acceptSuggestion = () => {
-    if (!suggestion) return
-    addParcelles(suggestion.missing)
-    remember({
-      pacage: suggestion.pacage,
-      exploitant: suggestion.exploitant,
-      parcelles: suggestion.parcelles,
-    })
-    notifySuccess(
-      `${pluralize(suggestion.missing.length, 'parcelle ajoutée', 'parcelles ajoutées')} depuis le PACAGE ${suggestion.pacage}`
-    )
-    setSuggested(null)
-  }
-
-  /** Referme la proposition sans la refuser : elle reviendra au prochain clic sur ce PACAGE. */
-  const closeSuggestion = () => {
-    cancelPendingSuggestion()
-    setSuggested(null)
-  }
-
-  const dismissSuggestion = () => {
-    if (!suggestion) return
-    setDismissed((previous) => new Set(previous).add(`${millesime}:${suggestion.pacage}`))
-    setSuggested(null)
-  }
-
-  /** Ajoute les parcelles d'un PACAGE déjà ajouté qui ont été retirées depuis. */
+  /**
+   * Ajoute les parcelles disponibles d'un PACAGE qui ne sont pas encore sélectionnées, et le
+   * range parmi les PACAGE ajoutés.
+   */
   const addMissing = (group: AddedPacage) => {
-    const missing = group.parcelles.filter((p) => !selectedIds.has(p.rpgId))
+    // Rattachées à une autre exploitation : ni ajoutées ni retenues avec le PACAGE
+    const available = group.parcelles.filter((p) => !unavailableIds.has(p.rpgId))
+    const missing = available.filter((p) => !selectedIds.has(p.rpgId))
     addParcelles(missing)
+    remember({ ...group, parcelles: available })
     notifySuccess(
       `${pluralize(missing.length, 'parcelle ajoutée', 'parcelles ajoutées')} depuis le PACAGE ${group.pacage}`
     )
@@ -286,7 +250,6 @@ export function usePacagesDraft(
     clear()
     knownPacages.current.clear()
     setAdded({})
-    setDismissed(new Set())
   }, [clear])
 
   return {
@@ -311,11 +274,9 @@ export function usePacagesDraft(
     getSelectedParcelles: (group: AddedPacage) =>
       group.parcelles.filter((p) => selectedIds.has(p.rpgId)),
     addMissing,
-    onParcelleToggled,
-    suggestion,
-    acceptSuggestion,
-    closeSuggestion,
-    dismissSuggestion,
+    lookup,
+    lookupParcelle,
+    closeLookup,
     reset,
   }
 }

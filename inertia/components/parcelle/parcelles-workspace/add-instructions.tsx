@@ -43,11 +43,19 @@ export const getMethods = (
   ...UPCOMING_METHODS,
 ]
 
-export default function AddInstructions({ hasUnavailable }: { hasUnavailable: boolean }) {
+export default function AddInstructions({
+  hasUnavailable,
+  isPacageSearchAvailable,
+}: {
+  hasUnavailable: boolean
+  isPacageSearchAvailable: boolean
+}) {
   return (
     <div>
       <p className="fr-text--sm fr-mb-1w">
-        Cliquez sur une parcelle pour la sélectionner ou la désélectionner.
+        Cliquez sur une parcelle pour l’ajouter à votre sélection. Sa fiche s’ouvre ici
+        {isPacageSearchAvailable && ', avec les autres parcelles de son PACAGE'}, et permet de la
+        retirer.
       </p>
       <ul className="fr-text--sm fr-mb-0">
         <li>Survolez une parcelle pour voir sa culture et sa surface au-dessus de la carte.</li>

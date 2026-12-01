@@ -99,8 +99,8 @@ type ParcellesSelectionMapProps = {
   /** Codes des AAC mises en valeur par un fond coloré. */
   highlightedAacCodes?: string[]
   /**
-   * Parcelle entourée d'un halo sans déplacer la carte, par exemple celle à l'origine d'une
-   * proposition. Le halo de `focusParcelle` passe devant.
+   * Parcelle entourée d'un halo sans déplacer la carte, par exemple celle dont la fiche est
+   * ouverte. Le halo de `focusParcelle` passe devant.
    */
   markedParcelleId?: string | null
   layers?: ParcellesMapLayers
