@@ -50,7 +50,7 @@ export default function AddInstructions({ hasUnavailable }: { hasUnavailable: bo
         Cliquez sur une parcelle pour la sélectionner ou la désélectionner.
       </p>
       <ul className="fr-text--sm fr-mb-0">
-        <li>Survolez une parcelle pour voir sa culture et sa surface.</li>
+        <li>Survolez une parcelle pour voir sa culture et sa surface au-dessus de la carte.</li>
         <li>
           Changez de millésime RPG au-dessus de la carte : chaque millésime garde sa propre
           sélection.

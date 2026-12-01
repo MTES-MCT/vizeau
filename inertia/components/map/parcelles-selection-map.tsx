@@ -7,7 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { Popup, ScaleControl } from 'maplibre-gl'
+import { ScaleControl } from 'maplibre-gl'
 import type { LngLatBounds, Map as MaplibreMap, MapLayerMouseEvent } from 'maplibre-gl'
 import { usePage } from '@inertiajs/react'
 import { getCentroid, zoomOnBbox, zoomOnPoint } from '~/functions/map'
@@ -18,13 +18,14 @@ import { useMap } from '~/hooks/use_map'
 import { useMapReconciler } from '~/hooks/use_map_reconciler'
 import MapErrorBoundary from './map-error-boundary'
 import MillesimeSelect from './millesime-select'
-import { renderPopupParcelle } from './popup-parcelle'
+import ParcelleHoverBand, { type HoveredParcelleStatus } from './parcelle-hover-band'
 import { BASE_MAPS, BASE_MAP_OPTIONS, type BaseMapId } from './styles/base_maps'
 import {
   getFocusGlowPaint,
   PARCELLES_FILL_LAYER_ID,
   PARCELLES_FOCUS_GLOW_LAYER_ID,
   PARCELLES_MIN_ZOOM,
+  type ParcelleAgricole,
   readParcelleAgricole,
 } from './styles/parcelles-agricoles'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -149,21 +150,17 @@ const ParcellesSelectionMapContent = forwardRef<
   const currentBaseMapRef = useRef(baseMap)
   // Le sélecteur ne nomme une AAC que tant que l'utilisateur n'a pas déplacé la carte
   const [displayedAacId, setDisplayedAacId] = useState(initialView?.aacId ?? '')
-  const selectedParcelleIdsRef = useRef<string[]>(selectedParcelleIds)
   const unavailableParcelleIdsRef = useRef<string[]>(unavailableParcelleIds)
   const layersRef = useRef(layers)
   const isReadOnly = !onParcelleToggle
   const culturesInViewportPendingRef = useRef(true)
-  const currentParcelleIdRef = useRef<string | null>(null)
+  // Parcelle sous le pointeur, décrite dans le bandeau au-dessus de la carte
+  const [hoveredParcelle, setHoveredParcelle] = useState<ParcelleAgricole | null>(null)
   const [focusedParcelleId, setFocusedParcelleId] = useState<string | null>(null)
   const haloParcelleId = focusedParcelleId ?? markedParcelleId
   // Lu par l'écouteur `moveend`, posé une fois pour toutes à la création de la carte
   const focusedCentroidRef = useRef<[number, number] | null>(null)
-  const parcellePopupRef = useRef<Popup>(
-    new Popup({ closeButton: false, offset: 10, className: 'custom-popup' })
-  )
 
-  selectedParcelleIdsRef.current = selectedParcelleIds
   unavailableParcelleIdsRef.current = unavailableParcelleIds
   layersRef.current = layers
 
@@ -319,8 +316,7 @@ const ParcellesSelectionMapContent = forwardRef<
   }, [map, haloParcelleId])
 
   useEffect(() => {
-    parcellePopupRef.current.remove()
-    currentParcelleIdRef.current = null
+    setHoveredParcelle(null)
     culturesInViewportPendingRef.current = true
     // Les identifiants des parcelles changent d'un millésime à l'autre
     clearFocus()
@@ -332,40 +328,20 @@ const ParcellesSelectionMapContent = forwardRef<
       const feature = e.features?.[0]
       const parcelle = feature ? readParcelleAgricole(feature) : null
       if (!parcelle) return
-      const id = parcelle.rpgId
-      const isUnavailable = unavailableParcelleIdsRef.current.includes(id)
-
-      if (currentParcelleIdRef.current !== id) {
-        const popupContent = renderPopupParcelle(
-          parcelle.cultureCode ?? undefined,
-          String(parcelle.surface ?? ''),
-          millesime,
-          undefined,
-          isUnavailable,
-          false,
-          !isReadOnly,
-          selectedParcelleIdsRef.current.includes(id)
-        )
-        parcellePopupRef.current
-          .setLngLat(e.lngLat)
-          .setDOMContent(popupContent)
-          .addTo(mapRef.current)
-        currentParcelleIdRef.current = id
-      } else {
-        parcellePopupRef.current.setLngLat(e.lngLat)
-      }
+      // Même parcelle : rien ne change, pas de rendu
+      setHoveredParcelle((previous) => (previous?.rpgId === parcelle.rpgId ? previous : parcelle))
       if (!isReadOnly) {
+        const isUnavailable = unavailableParcelleIdsRef.current.includes(parcelle.rpgId)
         mapRef.current.getCanvas().style.cursor = isUnavailable ? 'not-allowed' : 'pointer'
       }
     },
-    [millesime, isReadOnly]
+    [isReadOnly]
   )
 
   const handleParcelleMouseLeave = useCallback(() => {
     if (!mapRef.current) return
     mapRef.current.getCanvas().style.cursor = ''
-    parcellePopupRef.current.remove()
-    currentParcelleIdRef.current = null
+    setHoveredParcelle(null)
   }, [])
 
   const handleParcelleClick = useCallback(
@@ -383,9 +359,6 @@ const ParcellesSelectionMapContent = forwardRef<
         centroid: getCentroid(feature.geometry),
       })
 
-      // Dismiss popup so it refreshes on next mousemove with updated selection state
-      parcellePopupRef.current.remove()
-      currentParcelleIdRef.current = null
       // La sélection se modifie sur la carte : la mise en avant masquerait le résultat du clic
       clearFocus()
     },
@@ -439,6 +412,13 @@ const ParcellesSelectionMapContent = forwardRef<
       })
     }
   }, [handleParcelleClick, handleParcelleMouseMove, handleParcelleMouseLeave])
+
+  // Le bandeau ne dit rien de la sélection en consultation
+  const getHoveredStatus = (rpgId: string): HoveredParcelleStatus | undefined => {
+    if (isReadOnly) return undefined
+    if (selectedParcelleIds.includes(rpgId)) return 'selected'
+    return unavailableParcelleIds.includes(rpgId) ? 'unavailable' : 'available'
+  }
 
   const aacSelect = aacs.length > 1 && (
     <div className="relative">
@@ -503,6 +483,10 @@ const ParcellesSelectionMapContent = forwardRef<
           )}
         </div>
       )}
+      <ParcelleHoverBand
+        parcelle={hoveredParcelle}
+        status={hoveredParcelle ? getHoveredStatus(hoveredParcelle.rpgId) : undefined}
+      />
       <div className="relative flex-1 min-h-0">
         {!hasHeader && aacSelect && <div className="absolute top-2 left-2 z-10">{aacSelect}</div>}
         {isMapLoading && (
