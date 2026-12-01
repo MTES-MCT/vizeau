@@ -37,11 +37,13 @@ const { decisions } = fr.colors
 
 /**
  * Couleurs du badge. Statut administratif : fond saturé ; estimation : fond clair et liseré du niveau ;
- * bloqué : fond gris et liseré P1 ; sans niveau : contour en pointillés.
+ * bloqué : fond gris et liseré P1 ; sans niveau : fond par défaut et contour en pointillés,
+ * pour rester lisible posé sur un fond foncé (étiquette sélectionnée, par exemple).
  */
 function niveauStyle(statut: NiveauStatut, niveau: Niveau): CSSProperties {
   if (niveau === 'inconnu' || niveau === 'indetermine') {
     return {
+      background: decisions.background.default.grey.default,
       borderColor: decisions.text.disabled.grey.default,
       color: decisions.text.mention.grey.default,
     }
@@ -116,7 +118,7 @@ export default function NiveauBadge({
           'inline-flex min-w-[2.3em] items-center justify-center whitespace-nowrap',
           size === 'md' ? 'min-h-6 text-xs leading-6' : 'min-h-5 text-[0.7rem] leading-5',
           withoutNiveau
-            ? 'rounded border-2 border-dashed bg-transparent fr-px-1v font-normal'
+            ? 'rounded border-2 border-dashed fr-px-1v font-normal'
             : 'rounded-xs border-0 border-l-4 border-solid border-transparent fr-pl-1v fr-pr-2v font-bold',
           withoutNiveau || niveau === 'bloque' ? 'normal-case' : 'uppercase',
         ].join(' ')}
