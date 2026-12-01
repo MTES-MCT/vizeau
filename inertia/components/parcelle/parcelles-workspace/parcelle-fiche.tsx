@@ -276,7 +276,7 @@ function PacageSummary({
     <>
       <div className="flex flex-col gap-2">
         {exploitant && (
-          <LabelInfo label="Déclarant" size="sm" icon="fr-icon-user-line" info={exploitant} />
+          <LabelInfo label="Déclarant" size="sm" icon="fr-icon-user-line" info={exploitant.name} />
         )}
         {/* Sans libellé : « Parcelles : 34 parcelles » bégaierait */}
         <LabelInfo

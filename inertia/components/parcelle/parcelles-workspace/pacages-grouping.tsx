@@ -31,9 +31,6 @@ type PacagesGroupingProps = {
   onParcelleClick: (parcelle: SelectedParcelle) => void
   onParcelleRemove: (parcelle: SelectedParcelle) => void
   onParcellesRemove: (parcelles: SelectedParcelle[]) => void
-  /** Parcelles de la sélection initiale retirées dans ce brouillon. */
-  removedParcelles: SelectedParcelle[]
-  onParcellesRestore: (parcelles: SelectedParcelle[]) => void
 }
 
 /** Demande d'ouvrir le tiroir d'un PACAGE : `request` change à chaque demande. */
@@ -59,8 +56,6 @@ export default function PacagesGrouping({
   onParcelleClick,
   onParcelleRemove,
   onParcellesRemove,
-  removedParcelles,
-  onParcellesRestore,
 }: PacagesGroupingProps) {
   const groupedRpgIds = new Set<string>()
   // Un PACAGE dont toutes les parcelles ont été retirées disparaît, jusqu'au prochain ajout
@@ -96,9 +91,8 @@ export default function PacagesGrouping({
         key: pacage,
         title: `PACAGE ${pacage}`,
         list,
-        // Seules parcelles manquantes connues : celles qu'on a retirées, le PACAGE complet
-        // n'étant pas chargé pour ces tiroirs
-        removed: removedParcelles.filter((p) => selectionPacages.getPacage(p) === pacage),
+        // Le PACAGE complet n'est pas forcément chargé : voir `renderCompleteButton`
+        pacage,
       })),
     ...(searching.length > 0
       ? [
@@ -106,7 +100,7 @@ export default function PacagesGrouping({
             key: 'recherche',
             title: 'PACAGE en cours de recherche',
             list: searching,
-            removed: [],
+            pacage: null,
           },
         ]
       : []),
@@ -121,7 +115,7 @@ export default function PacagesGrouping({
         ]
       : []),
     ...(withoutPacage.length > 0
-      ? [{ key: 'sans', title: 'Sans PACAGE', list: withoutPacage, removed: [] }]
+      ? [{ key: 'sans', title: 'Sans PACAGE', list: withoutPacage, pacage: null }]
       : []),
   ]
 
@@ -162,6 +156,32 @@ export default function PacagesGrouping({
     if (isTargetMissing && isSearchDone) onTargetedPacageReached?.()
     // Seules comptent une nouvelle demande et la fin de la recherche
   }, [targetedPacage?.request, isSearchDone])
+
+  // PACAGE trouvé par emprise : déjà chargé, on sait ce qui manque ; sinon il faut le charger
+  const renderCompleteButton = (pacage: string) => {
+    const known = pacages.getKnown(pacage)
+    const missingCount = pacages.getKnownMissing(pacage)?.length
+    if (known && missingCount === 0) return null
+    const isCompleting = pacages.isCompleting(pacage)
+    return (
+      <Button
+        // `.fr-btn` impose `width: fit-content` hors des layers : il faut forcer Tailwind
+        className="w-full! justify-center"
+        size="small"
+        iconId="fr-icon-add-line"
+        disabled={isCompleting}
+        onClick={() => (known ? pacages.addMissing(known) : pacages.complete(pacage))}
+      >
+        {isCompleting
+          ? 'Chargement du PACAGE…'
+          : missingCount === 1
+            ? 'Ajouter la parcelle manquante'
+            : missingCount
+              ? `Ajouter les ${missingCount} parcelles manquantes`
+              : 'Ajouter les parcelles manquantes'}
+      </Button>
+    )
+  }
 
   if (groups.length === 0 && otherDrawers.length === 0) {
     return (
@@ -240,11 +260,11 @@ export default function PacagesGrouping({
               )
             }
           >
-            {renderList(groupParcelles, group.exploitant)}
+            {renderList(groupParcelles, group.exploitant?.name ?? null)}
           </ParcellesDrawer>
         )
       })}
-      {otherDrawers.map(({ key, title, list, removed }) => (
+      {otherDrawers.map(({ key, title, list, pacage }) => (
         <ParcellesDrawer
           key={key}
           focusRequest={getFocusRequest(key)}
@@ -260,21 +280,7 @@ export default function PacagesGrouping({
               onConfirm={() => onParcellesRemove(list)}
             />
           }
-          actions={
-            removed.length > 0 && (
-              <Button
-                // `.fr-btn` impose `width: fit-content` hors des layers : il faut forcer Tailwind
-                className="w-full! justify-center"
-                size="small"
-                iconId="fr-icon-add-line"
-                onClick={() => onParcellesRestore(removed)}
-              >
-                {removed.length > 1
-                  ? `Remettre les ${removed.length} parcelles retirées`
-                  : 'Remettre la parcelle retirée'}
-              </Button>
-            )
-          }
+          actions={pacage && renderCompleteButton(pacage)}
         >
           {renderList(list, null)}
         </ParcellesDrawer>

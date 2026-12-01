@@ -106,13 +106,15 @@ export default function SelectionPanel({
   )
   // Exploitation Viz'eau de la parcelle, sinon celle du PACAGE qui a servi à l'ajouter
   const getOutsideExploitationName = (rpgId: string) =>
-    zoneExploitations.getExploitation(rpgId)?.name ?? pacages?.getExploitant(rpgId)
-  // Regroupées par identifiant, sinon par nom du déclarant du PACAGE
+    zoneExploitations.getExploitation(rpgId)?.name ?? pacages?.getExploitant(rpgId)?.name
+  // Regroupées par exploitation Viz'eau : celle de la zone, sinon celle du PACAGE
   const getOutsideExploitation = (rpgId: string) => {
     const zone = zoneExploitations.getExploitation(rpgId)
     if (zone) return { key: zone.id, name: zone.name }
+    // Même clé que l'exploitation de la zone : une exploitation dont une partie seulement des
+    // parcelles y est enregistrée ne se retrouve pas dans deux tiroirs
     const exploitant = pacages?.getExploitant(rpgId)
-    return exploitant ? { key: `pacage:${exploitant}`, name: exploitant } : undefined
+    return exploitant ? { key: exploitant.id, name: exploitant.name } : undefined
   }
   const getExploitationName = (parcelle: SelectedParcelle) => {
     if (!parcelleExploitations) return undefined
@@ -283,9 +285,6 @@ export default function SelectionPanel({
             onParcelleClick={onParcelleClick}
             onParcelleRemove={onParcelleRemove}
             onParcellesRemove={onParcellesRemove}
-            removedParcelles={removedParcelles}
-            // Bascule une à une des parcelles non sélectionnées : chacune est remise
-            onParcellesRestore={(list) => list.forEach(onParcelleRestore)}
           />
         ) : filteredParcelles.length === 0 ? (
           <EmptyPlaceholder
