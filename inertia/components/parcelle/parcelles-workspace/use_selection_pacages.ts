@@ -16,6 +16,9 @@ const DELAY_MS = 300
 
 const toKey = (millesime: string, rpgId: string) => `${millesime}:${rpgId}`
 
+/** Parcelle hors de la zone de l'utilisateur : son PACAGE n'est pas consultable. */
+const HORS_ZONE = Symbol('horsZone')
+
 function getEmprise(parcelles: SelectedParcelle[]): Bbox {
   const xs = parcelles.map((p) => p.centroid!.x)
   const ys = parcelles.map((p) => p.centroid!.y)
@@ -37,8 +40,8 @@ export function useSelectionPacages(
   parcelles: SelectedParcelle[],
   enabled: boolean
 ) {
-  // PACAGE par parcelle, `null` si la recherche n'en a pas trouvé
-  const [known, setKnown] = useState(new Map<string, string | null>())
+  // PACAGE par parcelle, `null` si elle n'en a pas, `HORS_ZONE` s'il n'est pas consultable
+  const [known, setKnown] = useState(new Map<string, string | null | typeof HORS_ZONE>())
   const [loadingCount, setLoadingCount] = useState(0)
   // Parcelles dont la recherche a échoué, jusqu'au prochain essai
   const [failed, setFailed] = useState(new Set<string>())
@@ -78,7 +81,11 @@ export function useSelectionPacages(
               const next = new Map(previous)
               // Les parcelles cherchées sans résultat, puis toutes celles de l'emprise : leurs
               // voisines sélectionnées plus tard se passeront de requête
-              keys.forEach((key) => next.set(key, null))
+              const notFound = result.horsZone === 'all' ? HORS_ZONE : null
+              keys.forEach((key) => next.set(key, notFound))
+              if (result.horsZone !== 'all') {
+                for (const rpgId of result.horsZone) next.set(toKey(millesime, rpgId), HORS_ZONE)
+              }
               for (const { pacage, rpgIds } of result.pacages) {
                 for (const rpgId of rpgIds) next.set(toKey(millesime, rpgId), pacage)
               }
@@ -114,11 +121,21 @@ export function useSelectionPacages(
     isLoading: loadingCount > 0,
     hasError,
     retry,
-    /** PACAGE de la parcelle, `null` si elle n'en a pas, `undefined` si on ne le sait pas encore. */
-    getPacage: (parcelle: SelectedParcelle) =>
-      parcelle.centroid ? known.get(toKey(millesime, parcelle.rpgId)) : null,
+    /**
+     * PACAGE de la parcelle, `null` si elle n'en a pas ou qu'il n'est pas consultable,
+     * `undefined` si on ne le sait pas encore. Une parcelle sans centroïde, jamais cherchée, est
+     * à distinguer avant d'appeler cette fonction.
+     */
+    getPacage: (parcelle: SelectedParcelle) => {
+      if (!parcelle.centroid) return null
+      const pacage = known.get(toKey(millesime, parcelle.rpgId))
+      return pacage === HORS_ZONE ? null : pacage
+    },
     /** La recherche du PACAGE de la parcelle a échoué. */
     hasFailed: (parcelle: SelectedParcelle) => failed.has(toKey(millesime, parcelle.rpgId)),
+    /** La parcelle est hors de la zone de l'utilisateur : son PACAGE n'est pas consultable. */
+    isHorsZone: (parcelle: SelectedParcelle) =>
+      known.get(toKey(millesime, parcelle.rpgId)) === HORS_ZONE,
   }
 }
 

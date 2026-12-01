@@ -73,15 +73,23 @@ export default function PacagesGrouping({
 
   const foundGroups = new Map<string, SelectedParcelle[]>()
   const withoutPacage: SelectedParcelle[] = []
+  const horsZone: SelectedParcelle[] = []
   const searching: SelectedParcelle[] = []
   const failed: SelectedParcelle[] = []
+  const unlocated: SelectedParcelle[] = []
   for (const parcelle of parcelles) {
     if (groupedRpgIds.has(parcelle.rpgId)) continue
+    // Sans position, la recherche par emprise est impossible : ne pas dire qu'elle n'a rien trouvé
+    if (!parcelle.centroid) {
+      unlocated.push(parcelle)
+      continue
+    }
     const pacage = selectionPacages.getPacage(parcelle)
     if (pacage === undefined) {
       if (selectionPacages.hasFailed(parcelle)) failed.push(parcelle)
       else searching.push(parcelle)
-    } else if (pacage === null) withoutPacage.push(parcelle)
+    } else if (selectionPacages.isHorsZone(parcelle)) horsZone.push(parcelle)
+    else if (pacage === null) withoutPacage.push(parcelle)
     else foundGroups.set(pacage, [...(foundGroups.get(pacage) ?? []), parcelle])
   }
   const otherDrawers = [
@@ -90,6 +98,7 @@ export default function PacagesGrouping({
       .map(([pacage, list]) => ({
         key: pacage,
         title: `PACAGE ${pacage}`,
+        hint: undefined,
         list,
         // Le PACAGE complet n'est pas forcément chargé : voir `renderCompleteButton`
         pacage,
@@ -109,13 +118,44 @@ export default function PacagesGrouping({
           {
             key: 'echec',
             title: 'PACAGE inconnu',
+            hint: 'La recherche du PACAGE de ces parcelles a échoué.',
             list: failed,
-            removed: [],
+            pacage: null,
+          },
+        ]
+      : []),
+    ...(horsZone.length > 0
+      ? [
+          {
+            key: 'hors-zone',
+            title: 'Hors de votre zone',
+            hint: 'Parcelles éloignées de vos AAC et de leurs alentours : leur PACAGE n’est pas consultable.',
+            list: horsZone,
+            pacage: null,
+          },
+        ]
+      : []),
+    ...(unlocated.length > 0
+      ? [
+          {
+            key: 'non-localisee',
+            title: 'PACAGE non recherché',
+            hint: 'La position de ces parcelles n’est pas connue : leur PACAGE ne peut pas être cherché.',
+            list: unlocated,
+            pacage: null,
           },
         ]
       : []),
     ...(withoutPacage.length > 0
-      ? [{ key: 'sans', title: 'Sans PACAGE', list: withoutPacage, pacage: null }]
+      ? [
+          {
+            key: 'sans',
+            title: 'Sans PACAGE',
+            hint: `Aucun PACAGE trouvé pour ces parcelles dans le RPG ${millesime}.`,
+            list: withoutPacage,
+            pacage: null,
+          },
+        ]
       : []),
   ]
 
@@ -264,12 +304,13 @@ export default function PacagesGrouping({
           </ParcellesDrawer>
         )
       })}
-      {otherDrawers.map(({ key, title, list, pacage }) => (
+      {otherDrawers.map(({ key, title, hint, list, pacage }) => (
         <ParcellesDrawer
           key={key}
           focusRequest={getFocusRequest(key)}
           onFocusRequestHandled={onTargetedPacageReached}
           title={title}
+          hint={hint}
           summary={[plural(list.length, 'parcelle'), `${formatSurface(list)} ha`].join(' · ')}
           newCount={countNew(list)}
           culturesSegments={getCulturesSegments(list)}
