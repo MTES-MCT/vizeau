@@ -97,8 +97,11 @@ export const getFocusedParcelleFilter = (
     : // Les identifiants des tuiles sont numériques, ceux de l'application des chaînes
       ['==', ['to-string', ['id']], focusedParcelleId]
 
-/** Halo lumineux, lisible sur toutes les couleurs de culture et sur les deux fonds de carte. */
-const focusColor = '#ffffff'
+/**
+ * Halo bleu, version éclaircie de celui qui pulse autour de la carte en mode édition
+ * (`.editing-glow`), pour ressortir sur les couleurs de culture sans jurer avec elles.
+ */
+const focusColor = '#6cb4f5'
 
 /**
  * Halo de la parcelle mise en avant à un instant de sa pulsation, `phase` allant de 0 (halo
