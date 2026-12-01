@@ -3,6 +3,21 @@ import { errors as authErrors } from '@adonisjs/auth'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
 
+/**
+ * Les erreurs créées en natif (DuckDB par exemple) ont une pile qui ne contient que leur message,
+ * sans aucune ligne « at … ». youch, qui affiche la page d'erreur en mode debug, prend alors
+ * chaque ligne du message pour une frame : une ligne comme le « ^ » des erreurs SQL de DuckDB
+ * donne une frame sans fichier, et le rendu plante en masquant l'erreur d'origine.
+ * On ne garde que la première ligne de ces piles : le message complet reste affiché par youch.
+ * Appelé après report(), le log conserve la pile d'origine.
+ */
+function stripFramelessStack(error: unknown) {
+  if (!(error instanceof Error) || typeof error.stack !== 'string') return
+  if (/^\s+at /m.test(error.stack)) return
+
+  error.stack = error.stack.split('\n', 1)[0]
+}
+
 export default class HttpExceptionHandler extends ExceptionHandler {
   /**
    * In debug mode, the exception handler will display verbose errors
@@ -31,6 +46,10 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    if (this.isDebuggingEnabled(ctx)) {
+      stripFramelessStack(error)
+    }
+
     const result = await super.handle(error, ctx)
 
     // Sans session, le renderer d'auth mémorise l'URL demandée pour y renvoyer après connexion.
