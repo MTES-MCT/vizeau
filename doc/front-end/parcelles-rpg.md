@@ -48,13 +48,17 @@ Une parcelle rattachée à une autre exploitation que celle qu'on édite ne peut
 
 ### PACAGE d'une emprise : `rpgEmprisePacages`
 
-Pour chaque PACAGE présent dans l'emprise, les `rpgId` de ses parcelles qui touchent à la fois l'emprise et la zone, les PACAGE les plus fournis d'abord :
+- `pacages` : pour chaque PACAGE présent dans l'emprise, les `rpgId` de ses parcelles qui touchent à la fois l'emprise et la zone, les PACAGE les plus fournis d'abord ;
+- `horsZone` : les `rpgId` des parcelles de l'emprise hors de la zone, dont le PACAGE n'est pas donné. Il vaut `'all'` quand toute l'emprise est hors zone : le RPG n'est alors pas lu, et ses parcelles ne sont pas listées.
 
 ```ts
 {
-  pacages: [{ pacage: '057000001', rpgIds: ['1001', '1002'] }]
+  pacages: [{ pacage: '057000001', rpgIds: ['1001', '1002'] }],
+  horsZone: ['1003']
 }
 ```
+
+Une parcelle de l'emprise absente des deux listes n'a pas de PACAGE dans le RPG du millésime.
 
 L'emprise fait au plus 0,25° de côté (20 à 28 km) : l'emprise d'une sélection, ou celle de la carte à partir du zoom où les parcelles s'affichent. Usages : regrouper une sélection par PACAGE, colorer la carte par PACAGE, afficher le PACAGE d'une parcelle survolée. Le détail d'un PACAGE s'obtient ensuite avec `rpgPacage`.
 

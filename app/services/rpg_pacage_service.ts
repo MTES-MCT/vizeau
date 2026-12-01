@@ -96,7 +96,8 @@ export class RpgPacageService {
 
   /**
    * PACAGE des parcelles d'une emprise (de côté MAX_EMPRISE_DEGREES au plus) qui touchent la
-   * zone : de quoi regrouper une sélection ou colorer la carte par PACAGE.
+   * zone : de quoi regrouper une sélection ou colorer la carte par PACAGE. Les autres parcelles
+   * de l'emprise sont listées à part, pour les distinguer de celles qui n'ont pas de PACAGE.
    */
   async getEmprisePacages(
     userId: string,
@@ -104,7 +105,8 @@ export class RpgPacageService {
     emprise: Bbox
   ): Promise<RpgEmprisePacages> {
     const zone = await this.getZone(userId)
-    if (!touches(emprise, zone)) return { pacages: [] }
+    // Toute l'emprise est hors zone : inutile de lire le Parquet pour le dire
+    if (!touches(emprise, zone)) return { pacages: [], horsZone: 'all' }
 
     // Emprise en constantes : DuckDB ne lit que les groupes de lignes qui la touchent
     const [west, south, east, north] = emprise
@@ -120,9 +122,14 @@ export class RpgPacageService {
     })
 
     const rpgIdsByPacage = new Map<string, string[]>()
+    const horsZone: string[] = []
     for (const row of rows) {
       const bbox = [row.xmin, row.ymin, row.xmax, row.ymax].map(Number) as Bbox
-      if (!row.pacage || !touches(bbox, zone)) continue
+      if (!touches(bbox, zone)) {
+        horsZone.push(String(row.rpg_id))
+        continue
+      }
+      if (!row.pacage) continue
       const pacage = String(row.pacage)
       rpgIdsByPacage.set(pacage, [...(rpgIdsByPacage.get(pacage) ?? []), String(row.rpg_id)])
     }
@@ -130,6 +137,7 @@ export class RpgPacageService {
       pacages: [...rpgIdsByPacage]
         .map(([pacage, rpgIds]) => ({ pacage, rpgIds }))
         .sort((a, b) => b.rpgIds.length - a.rpgIds.length || a.pacage.localeCompare(b.pacage)),
+      horsZone,
     }
   }
 

@@ -50,6 +50,11 @@ export type RpgPacageResult = RpgPacageFound | { status: 'outsideZone' } | { sta
 export type RpgEmprisePacages = {
   /** Un groupe par PACAGE, avec ses parcelles de l'emprise. */
   pacages: { pacage: string; rpgIds: string[] }[]
+  /**
+   * Parcelles de l'emprise hors de la zone de l'utilisateur, dont le PACAGE n'est pas donné.
+   * `'all'` quand toute l'emprise est hors zone : ses parcelles ne sont alors pas listées.
+   */
+  horsZone: string[] | 'all'
 }
 
 /** PACAGE des parcelles enregistrées d'une exploitation Viz'Eau, pour un millésime. */

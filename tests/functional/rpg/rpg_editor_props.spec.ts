@@ -29,7 +29,7 @@ function createMockService(calls: unknown[][]) {
     getZone: record('getZone', [[1, 45, 2, 46]]),
     searchByPacage: record('searchByPacage', { status: 'notFound' }),
     searchByParcelle: record('searchByParcelle', { status: 'outsideZone' }),
-    getEmprisePacages: record('getEmprisePacages', { pacages: [] }),
+    getEmprisePacages: record('getEmprisePacages', { pacages: [], horsZone: [] }),
     getExploitationPacages: record('getExploitationPacages', null),
     getZoneExploitations: record('getZoneExploitations', [
       { id: 'e1', name: 'Ferme', rpgIds: ['1004'] },
