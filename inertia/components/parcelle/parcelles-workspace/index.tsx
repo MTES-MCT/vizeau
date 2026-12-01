@@ -17,6 +17,10 @@ import ParcelleFiche from '~/components/parcelle/parcelles-workspace/parcelle-fi
 import PanelTabs, { PanelTab } from '~/components/parcelle/parcelles-workspace/panel-tabs'
 import type { ParcellesSelection } from '~/components/parcelle/parcelles-workspace/selection'
 import { useRemoveExploitationConfirm } from '~/components/parcelle/parcelles-workspace/remove-exploitation-modal'
+import {
+  RemoveParcellesContext,
+  useRemoveParcellesConfirm,
+} from '~/components/parcelle/parcelles-workspace/remove-parcelles-modal'
 import SelectionPanel, {
   type GroupBy,
 } from '~/components/parcelle/parcelles-workspace/selection-panel'
@@ -38,6 +42,7 @@ import WorkspaceFooter, {
 } from '~/components/parcelle/parcelles-workspace/workspace-footer'
 import WorkspaceMap from '~/components/parcelle/parcelles-workspace/workspace-map'
 import { showFlashToasts } from '~/functions/flash_messages'
+import { pluralize } from '~/functions/string'
 import type { MapFocusContext } from '~/functions/map_focus'
 import WorkspaceLayout from '~/ui/layouts/WorkspaceLayout'
 import MethodTabs from '~/ui/MethodTabs'
@@ -118,6 +123,7 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
     [unavailableRpgIds, millesime]
   )
   const pickerContainerRef = useRef<HTMLDivElement>(null)
+  const removeParcellesConfirm = useRemoveParcellesConfirm()
   const removeExploitation = useRemoveExploitationConfirm({
     getSelectedCount: exploitations.getSelectedCount,
     onRemove: exploitations.remove,
@@ -178,6 +184,16 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
     pacages.addMissing(group)
     setPanelTab('selection')
     setGroupBy('pacage')
+  }
+
+  // Tiroir vidé d'un coup depuis le panneau de droite
+  const removeParcelles = (parcelles: SelectedParcelle[]) => {
+    draft.removeParcelles(new Set(parcelles.map(({ rpgId }) => rpgId)))
+    showFlashToasts({
+      success: {
+        message: pluralize(parcelles.length, 'parcelle retirée', 'parcelles retirées'),
+      },
+    })
   }
 
   // Une parcelle d'une liste : la carte la montre et sa fiche s'ouvre
@@ -293,20 +309,23 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
           panelTab === 'couches' ? (
             layers.panel
           ) : (
-            <SelectionPanel
-              title={selectionTitle}
-              millesime={millesime}
-              parcelles={draft.selectedParcelles}
-              addedParcelleIds={draft.addedParcelleIds}
-              removedParcelles={draft.removedParcelles}
-              onParcelleRestore={draft.toggleParcelle}
-              onParcelleRemove={draft.toggleParcelle}
-              onParcelleClick={showParcelle}
-              exploitations={exploitations.isEnabled ? exploitations : undefined}
-              pacages={isPacageSearchAvailable ? pacages : undefined}
-              groupBy={groupBy}
-              onGroupByChange={setGroupBy}
-            />
+            <RemoveParcellesContext.Provider value={removeParcellesConfirm.request}>
+              <SelectionPanel
+                title={selectionTitle}
+                millesime={millesime}
+                parcelles={draft.selectedParcelles}
+                addedParcelleIds={draft.addedParcelleIds}
+                removedParcelles={draft.removedParcelles}
+                onParcelleRestore={draft.toggleParcelle}
+                onParcelleRemove={draft.toggleParcelle}
+                onParcellesRemove={removeParcelles}
+                onParcelleClick={showParcelle}
+                exploitations={exploitations.isEnabled ? exploitations : undefined}
+                pacages={isPacageSearchAvailable ? pacages : undefined}
+                groupBy={groupBy}
+                onGroupByChange={setGroupBy}
+              />
+            </RemoveParcellesContext.Provider>
           ),
       }}
       footer={
@@ -322,6 +341,7 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
             onDiscard={onClose}
           />
           {removeExploitation.modal}
+          {removeParcellesConfirm.modal}
         </>
       }
     />

@@ -54,7 +54,7 @@ export function usePacagesDraft(
   draft: ReturnType<typeof useParcellesDraft>,
   unavailableRpgIds: string[] = NO_RPG_IDS
 ) {
-  const { selectedParcelleIds, addParcelles } = draft
+  const { selectedParcelleIds, addParcelles, removeParcelles } = draft
   const [value, setValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -234,6 +234,15 @@ export function usePacagesDraft(
     )
   }
 
+  /** Retire de la sélection toutes les parcelles du PACAGE, qui reste parmi les PACAGE ajoutés. */
+  const removeSelected = (group: AddedPacage) => {
+    const selected = group.parcelles.filter((p) => selectedIds.has(p.rpgId))
+    removeParcelles(new Set(selected.map(({ rpgId }) => rpgId)))
+    notifySuccess(
+      `${pluralize(selected.length, 'parcelle retirée', 'parcelles retirées')} du PACAGE ${group.pacage}`
+    )
+  }
+
   const millesimeAdded = useMemo(() => added[millesime] ?? [], [added, millesime])
 
   // Nom de l'exploitation déclarante des parcelles ajoutées par PACAGE, quand il est connu
@@ -274,6 +283,7 @@ export function usePacagesDraft(
     getSelectedParcelles: (group: AddedPacage) =>
       group.parcelles.filter((p) => selectedIds.has(p.rpgId)),
     addMissing,
+    removeSelected,
     lookup,
     lookupParcelle,
     closeLookup,

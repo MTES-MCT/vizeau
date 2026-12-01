@@ -43,6 +43,8 @@ export type SelectionPanelProps = {
   onParcelleClick: (parcelle: SelectedParcelle) => void
   onParcelleRestore: (parcelle: SelectedParcelle) => void
   onParcelleRemove: (parcelle: SelectedParcelle) => void
+  /** Retire d'un coup les parcelles d'un tiroir. */
+  onParcellesRemove: (parcelles: SelectedParcelle[]) => void
   /** Exploitations du projet : permet de regrouper les parcelles par exploitation ajoutée. */
   exploitations?: ExploitationsDraft
   /** PACAGE ajoutés : permet de regrouper les parcelles par PACAGE. */
@@ -61,6 +63,7 @@ export default function SelectionPanel({
   onParcelleClick,
   onParcelleRestore,
   onParcelleRemove,
+  onParcellesRemove,
   exploitations,
   pacages,
   groupBy,
@@ -234,9 +237,11 @@ export default function SelectionPanel({
             parcelles={filteredParcelles}
             addedParcelleIds={addedParcelleIds}
             exploitations={exploitations!}
+            pacages={pacages}
             isFiltered={cultureFilter.length > 0 || Boolean(exploitationNeedle)}
             onParcelleClick={onParcelleClick}
             onParcelleRemove={onParcelleRemove}
+            onParcellesRemove={onParcellesRemove}
           />
         ) : pacages && groupBy === 'pacage' ? (
           <PacagesGrouping
@@ -247,6 +252,7 @@ export default function SelectionPanel({
             isFiltered={cultureFilter.length > 0 || Boolean(exploitationNeedle)}
             onParcelleClick={onParcelleClick}
             onParcelleRemove={onParcelleRemove}
+            onParcellesRemove={onParcellesRemove}
           />
         ) : filteredParcelles.length === 0 ? (
           <EmptyPlaceholder

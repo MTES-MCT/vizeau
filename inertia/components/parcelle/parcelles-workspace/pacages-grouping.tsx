@@ -3,6 +3,7 @@ import Button from '@codegouvfr/react-dsfr/Button'
 import type { SelectedParcelle } from '~/components/map/parcelles-selection-map'
 import ParcelleItem from '~/components/parcelle/parcelles-workspace/parcelle-item'
 import ParcellesDrawer from '~/components/parcelle/parcelles-workspace/parcelles-drawer'
+import { RemoveAllButton } from '~/components/parcelle/parcelles-workspace/remove-parcelles-modal'
 import {
   formatSurface,
   getCulturesSegments,
@@ -21,15 +22,16 @@ type PacagesGroupingProps = {
   isFiltered?: boolean
   onParcelleClick: (parcelle: SelectedParcelle) => void
   onParcelleRemove: (parcelle: SelectedParcelle) => void
+  onParcellesRemove: (parcelles: SelectedParcelle[]) => void
 }
 
 const listClassName = 'flex flex-col fr-mb-0 fr-mt-1w'
 const listStyle = { listStyle: 'none', padding: 0 }
 
 /*
- * Parcelles rangées par PACAGE ajouté, dans l'ordre d'ajout. Les autres parcelles de la sélection
- * ne sont pas affichées : leur PACAGE n'est pas connu du navigateur, seuls les PACAGE saisis par
- * l'utilisateur le sont. Une parcelle n'apparaît que dans un tiroir.
+ * Parcelles de la sélection rangées par PACAGE ajouté, dans l'ordre d'ajout, chacune dans un seul
+ * tiroir. Les autres sont rassemblées à la fin : leur PACAGE n'est pas connu du navigateur, seuls
+ * les PACAGE saisis par l'utilisateur le sont.
  */
 export default function PacagesGrouping({
   millesime,
@@ -39,9 +41,14 @@ export default function PacagesGrouping({
   isFiltered = false,
   onParcelleClick,
   onParcelleRemove,
+  onParcellesRemove,
 }: PacagesGroupingProps) {
   const groupedRpgIds = new Set<string>()
-  const groups = pacages.added.map((group) => {
+  // Un PACAGE dont toutes les parcelles ont été retirées disparaît, jusqu'au prochain ajout
+  const withSelection = pacages.added.filter(
+    (group) => pacages.getSelectedParcelles(group).length > 0
+  )
+  const groups = withSelection.map((group) => {
     const rpgIds = new Set(group.parcelles.map((p) => p.rpgId))
     const groupParcelles = parcelles.filter(
       (p) => rpgIds.has(p.rpgId) && !groupedRpgIds.has(p.rpgId)
@@ -49,6 +56,7 @@ export default function PacagesGrouping({
     groupParcelles.forEach((p) => groupedRpgIds.add(p.rpgId))
     return { group, parcelles: groupParcelles }
   })
+  const unknownParcelles = parcelles.filter((p) => !groupedRpgIds.has(p.rpgId))
 
   const renderList = (list: SelectedParcelle[], exploitant: string | null) => (
     <ul className={listClassName} style={listStyle}>
@@ -68,7 +76,7 @@ export default function PacagesGrouping({
   const countNew = (list: SelectedParcelle[]) =>
     list.filter((p) => addedParcelleIds.has(p.rpgId)).length
 
-  if (groups.length === 0) {
+  if (groups.length === 0 && unknownParcelles.length === 0) {
     return (
       <EmptyPlaceholder
         label={`Aucun PACAGE ajouté pour le RPG ${millesime}`}
@@ -80,7 +88,7 @@ export default function PacagesGrouping({
 
   const visibleGroups = isFiltered ? groups.filter((g) => g.parcelles.length > 0) : groups
 
-  if (visibleGroups.length === 0) {
+  if (visibleGroups.length === 0 && unknownParcelles.length === 0) {
     return (
       <EmptyPlaceholder
         label="Aucun PACAGE ne correspond aux filtres"
@@ -109,30 +117,50 @@ export default function PacagesGrouping({
             newCount={countNew(groupParcelles)}
             culturesSegments={getCulturesSegments(groupParcelles)}
           >
-            {missingCount > 0 && (
-              <Button
-                className="fr-mt-1w"
-                priority="secondary"
-                size="small"
-                iconId="fr-icon-add-line"
-                onClick={() => pacages.addMissing(group)}
-              >
-                {missingCount > 1
-                  ? `Ajouter les ${missingCount} parcelles manquantes`
-                  : 'Ajouter la parcelle manquante'}
-              </Button>
-            )}
-            {selectedCount === 0 ? (
-              <EmptyPlaceholder
-                label="Toutes les parcelles de ce PACAGE ont été retirées de la sélection"
-                illustrativeIcon="fr-icon-collage-line"
+            <div className="flex flex-wrap gap-2 fr-mt-1w">
+              {missingCount > 0 && (
+                <Button
+                  priority="secondary"
+                  size="small"
+                  iconId="fr-icon-add-line"
+                  onClick={() => pacages.addMissing(group)}
+                >
+                  {missingCount > 1
+                    ? `Ajouter les ${missingCount} parcelles manquantes`
+                    : 'Ajouter la parcelle manquante'}
+                </Button>
+              )}
+              <RemoveAllButton
+                groupName={`PACAGE ${group.pacage}`}
+                count={selectedCount}
+                note="Le PACAGE reste dans la liste, pour ajouter de nouveau ses parcelles."
+                onConfirm={() => pacages.removeSelected(group)}
               />
-            ) : (
-              renderList(groupParcelles, group.exploitant)
-            )}
+            </div>
+            {renderList(groupParcelles, group.exploitant)}
           </ParcellesDrawer>
         )
       })}
+      {unknownParcelles.length > 0 && (
+        <ParcellesDrawer
+          title="PACAGE inconnu"
+          summary={[
+            plural(unknownParcelles.length, 'parcelle'),
+            `${formatSurface(unknownParcelles)} ha`,
+          ].join(' · ')}
+          newCount={countNew(unknownParcelles)}
+          culturesSegments={getCulturesSegments(unknownParcelles)}
+        >
+          <div className="fr-mt-1w">
+            <RemoveAllButton
+              groupName="PACAGE inconnu"
+              count={unknownParcelles.length}
+              onConfirm={() => onParcellesRemove(unknownParcelles)}
+            />
+          </div>
+          {renderList(unknownParcelles, null)}
+        </ParcellesDrawer>
+      )}
     </div>
   )
 }
