@@ -42,6 +42,7 @@ export type SelectionPanelProps = {
   removedParcelles: SelectedParcelle[]
   onParcelleClick: (parcelle: SelectedParcelle) => void
   onParcelleRestore: (parcelle: SelectedParcelle) => void
+  onParcelleRemove: (parcelle: SelectedParcelle) => void
   /** Exploitations du projet : permet de regrouper les parcelles par exploitation ajoutée. */
   exploitations?: ExploitationsDraft
   /** PACAGE ajoutés : permet de regrouper les parcelles par PACAGE. */
@@ -59,6 +60,7 @@ export default function SelectionPanel({
   removedParcelles,
   onParcelleClick,
   onParcelleRestore,
+  onParcelleRemove,
   exploitations,
   pacages,
   groupBy,
@@ -234,6 +236,7 @@ export default function SelectionPanel({
             exploitations={exploitations!}
             isFiltered={cultureFilter.length > 0 || Boolean(exploitationNeedle)}
             onParcelleClick={onParcelleClick}
+            onParcelleRemove={onParcelleRemove}
           />
         ) : pacages && groupBy === 'pacage' ? (
           <PacagesGrouping
@@ -243,6 +246,7 @@ export default function SelectionPanel({
             pacages={pacages}
             isFiltered={cultureFilter.length > 0 || Boolean(exploitationNeedle)}
             onParcelleClick={onParcelleClick}
+            onParcelleRemove={onParcelleRemove}
           />
         ) : filteredParcelles.length === 0 ? (
           <EmptyPlaceholder
@@ -258,6 +262,7 @@ export default function SelectionPanel({
                 isNew={addedParcelleIds.has(parcelle.rpgId)}
                 exploitationName={getExploitationName(parcelle)}
                 onClick={onParcelleClick}
+                onRemove={onParcelleRemove}
               />
             ))}
           </ul>

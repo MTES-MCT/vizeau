@@ -20,6 +20,7 @@ type PacagesGroupingProps = {
   /** Filtre actif : les tiroirs sans parcelle filtrée sont masqués. */
   isFiltered?: boolean
   onParcelleClick: (parcelle: SelectedParcelle) => void
+  onParcelleRemove: (parcelle: SelectedParcelle) => void
 }
 
 const listClassName = 'flex flex-col fr-mb-0 fr-mt-1w'
@@ -37,6 +38,7 @@ export default function PacagesGrouping({
   pacages,
   isFiltered = false,
   onParcelleClick,
+  onParcelleRemove,
 }: PacagesGroupingProps) {
   const groupedRpgIds = new Set<string>()
   const groups = pacages.added.map((group) => {
@@ -57,6 +59,7 @@ export default function PacagesGrouping({
           isNew={addedParcelleIds.has(parcelle.rpgId)}
           exploitationName={exploitant ?? undefined}
           onClick={onParcelleClick}
+          onRemove={onParcelleRemove}
         />
       ))}
     </ul>

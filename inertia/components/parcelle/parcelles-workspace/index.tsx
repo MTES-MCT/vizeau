@@ -255,6 +255,7 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
               addedParcelleIds={draft.addedParcelleIds}
               removedParcelles={draft.removedParcelles}
               onParcelleRestore={draft.toggleParcelle}
+              onParcelleRemove={draft.toggleParcelle}
               onParcelleClick={(parcelle) => {
                 // Le halo passe sur cette parcelle : la proposition désignerait la mauvaise
                 pacages.closeSuggestion()
