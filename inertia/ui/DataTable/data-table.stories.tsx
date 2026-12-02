@@ -1,0 +1,148 @@
+import { useState } from 'react'
+import { fr } from '@codegouvfr/react-dsfr'
+import { getCultureColorByLabel } from '~/functions/cultures_group'
+import DataTable, { DataTableProps } from './index'
+
+const CULTURES: [string, number][] = [
+  ['Estives et landes', 3093],
+  ['Prairies permanentes', 812],
+  ['Prairies temporaires', 402],
+  ['Fourrage', 254],
+  ['Autres céréales', 148],
+  ['Blé tendre', 96],
+  ['Orge', 71],
+  ['Légumes ou fleurs', 34],
+  ['Vignes', 22],
+  ['Vergers', 12],
+  ['Gel industriel', 8],
+  ['Divers - non disponible', 3],
+]
+
+const total = CULTURES.reduce((sum, [, surface]) => sum + surface, 0)
+
+const columns: DataTableProps['columns'] = [
+  { key: 'label', label: 'Types de cultures' },
+  { key: 'surface', label: 'Surface (ha)', align: 'right', width: '110px' },
+  { key: 'part', label: 'Part', align: 'right', width: '70px' },
+]
+
+function toRows(cultures: typeof CULTURES): DataTableProps['rows'] {
+  return cultures.map(([label, surface]) => ({
+    id: label,
+    color: getCultureColorByLabel(label),
+    cells: {
+      label,
+      surface: surface.toLocaleString('fr-FR'),
+      part: <strong>{Math.round((surface / total) * 100)} %</strong>,
+    },
+  }))
+}
+
+const meta = {
+  title: 'UI/DataTable',
+  component: DataTable,
+  tags: ['autodocs'],
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'Tableau de données simple. Une pastille de couleur précède la première cellule quand `color` est fourni. Au-delà de 10 lignes, le tableau a une hauteur fixe, défile verticalement et garde son en-tête visible.',
+      },
+    },
+  },
+  argTypes: {
+    columns: { control: 'object', description: 'Colonnes : clé, libellé, alignement, largeur.' },
+    rows: {
+      control: 'object',
+      description: 'Lignes : identifiant, cellules par clé de colonne, couleur, mise en gras.',
+    },
+    stickyFirstColumn: { control: 'boolean', description: 'Première colonne collante.' },
+    stickyLastColumn: { control: 'boolean', description: 'Dernière colonne collante.' },
+    activeRowId: { control: 'text', description: 'Ligne mise en avant.' },
+  },
+  args: {
+    columns,
+    rows: toRows(CULTURES.slice(0, 5)),
+  } as DataTableProps,
+}
+
+export default meta
+
+export const Défaut = {}
+
+export const SansPastille = {
+  args: {
+    rows: toRows(CULTURES.slice(0, 5)).map(({ color: _color, ...row }) => row),
+  },
+}
+
+export const AvecLigneEnGras = {
+  args: {
+    rows: [
+      ...toRows(CULTURES.slice(0, 4)),
+      {
+        id: 'autres',
+        color: fr.colors.getHex({ isDark: false }).options.grey._900_175.default,
+        emphasis: true,
+        cells: { label: 'Autres types (8)', surface: '398', part: <strong>8 %</strong> },
+      },
+    ],
+  },
+}
+
+export const AvecDéfilement = {
+  args: {
+    rows: toRows(CULTURES),
+  },
+}
+
+export const ColonnesCollantes = {
+  args: {
+    stickyFirstColumn: true,
+    stickyLastColumn: true,
+    columns: [
+      { key: 'label', label: 'Culture', width: '180px' },
+      ...[2020, 2021, 2022, 2023, 2024].map((year) => ({
+        key: String(year),
+        label: String(year),
+        align: 'right' as const,
+        width: '90px',
+      })),
+      { key: 'evolution', label: 'Évol. 2020–24', align: 'right' as const, width: '120px' },
+    ],
+    rows: CULTURES.slice(0, 6).map(([label, surface]) => ({
+      id: label,
+      color: getCultureColorByLabel(label),
+      cells: {
+        'label': label,
+        '2020': surface.toLocaleString('fr-FR'),
+        '2021': surface.toLocaleString('fr-FR'),
+        '2022': '–',
+        '2023': surface.toLocaleString('fr-FR'),
+        '2024': surface.toLocaleString('fr-FR'),
+        'evolution': <strong>+3 %</strong>,
+      },
+    })),
+  },
+  decorators: [
+    (Story: React.ComponentType) => (
+      <div style={{ maxWidth: 420 }}>
+        <Story />
+      </div>
+    ),
+  ],
+}
+
+function SurvolLiéDemo(args: DataTableProps) {
+  const [activeRowId, setActiveRowId] = useState<string | null>(null)
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="fr-text--sm fr-mb-0">Ligne survolée : {activeRowId ?? 'aucune'}</p>
+      <DataTable {...args} activeRowId={activeRowId} onRowHover={setActiveRowId} />
+    </div>
+  )
+}
+
+export const SurvolLié = {
+  render: (args: DataTableProps) => <SurvolLiéDemo {...args} />,
+}
