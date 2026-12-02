@@ -1,3 +1,4 @@
+import { fr } from '@codegouvfr/react-dsfr'
 import EvolutiveChartLine, { EvolutiveChartLineProps } from './index.js'
 
 const chartDataDefault = {
@@ -53,6 +54,15 @@ const meta = {
     chartItems: {
       control: 'object',
     },
+    yAxisUnit: {
+      control: 'text',
+      description: "Unité affichée en gras en haut de l'axe des ordonnées.",
+    },
+    yMin: { control: 'number', description: "Borne basse de l'axe des ordonnées." },
+    pointBorder: {
+      control: 'boolean',
+      description: 'Contour plus sombre autour de chaque courbe et de ses points.',
+    },
   },
   args: metaArgs,
 }
@@ -67,5 +77,38 @@ export const DeuxAxes = {
     chartItems: chartDataDeuxAxes,
     yAxisLabel: 'Valeur gauche',
     yAxisRightLabel: 'Valeur droite',
+  },
+}
+
+const BIO_COLOR = fr.colors.getHex({ isDark: false }).options.greenBourgeon.sun425moon759.default
+
+const chartDataBio = {
+  labels: [2019, 2020, 2021, 2022, 2023, 2024],
+  datasets: [
+    {
+      label: 'Agriculture bio',
+      data: [1012, 1187, 1340, 1452, 1560, 1630],
+      borderColor: BIO_COLOR,
+      backgroundColor: BIO_COLOR,
+    },
+  ],
+}
+
+export const AvecUnitéEtMinimum = {
+  args: {
+    chartItems: chartDataBio,
+    unit: 'ha',
+    yAxisUnit: 'ha',
+    yMin: 0,
+  },
+}
+
+export const AvecContours = {
+  args: {
+    chartItems: chartDataBio,
+    unit: 'ha',
+    yAxisUnit: 'ha',
+    yMin: 0,
+    pointBorder: true,
   },
 }
