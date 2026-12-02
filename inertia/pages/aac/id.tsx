@@ -12,6 +12,7 @@ import { map } from 'lodash-es'
 import { useEffect, useState } from 'react'
 import AacTerritoireSection from '~/components/aac-id/aac-territoire-section'
 import AacAgricultureSection from '~/components/aac-id/aac-agriculture-section'
+import AacCommunesSection from '~/components/aac-id/aac-communes-section'
 import AacCaptages from '~/components/aac-id/aac-captages'
 import AacActionCard from '~/components/aac-id/aac-action-card'
 import SignalErrorContact from '~/components/signal-error-contact'
@@ -114,6 +115,7 @@ export default function AacShow({ aac, isTerritoire, pmtilesUrl }: AacShowProps)
               <div className="flex flex-col gap-4">
                 <AacTerritoireSection {...aac} />
                 <AacAgricultureSection {...aac} />
+                <AacCommunesSection communes={aac.communes} surface={aac.surface} />
               </div>
             )}
           </Tabs>
