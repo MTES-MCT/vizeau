@@ -51,6 +51,11 @@
     "decoupage-administratif": {
       "type": "vector",
       "url": "https://openmaptiles.geo.data.gouv.fr/data/decoupage-administratif.json"
+    },
+    "ocean-europe": {
+      "type": "geojson",
+      "data": "/carte/ocean-europe.geojson",
+      "attribution": "Natural Earth"
     }
   },
   "sprite": "https://openmaptiles.github.io/osm-bright-gl-style/sprite",
@@ -66,6 +71,14 @@
       },
       "paint": {
         "background-color": "rgba(255, 246, 241, 1)"
+      }
+    },
+    {
+      "id": "ocean-europe",
+      "type": "fill",
+      "source": "ocean-europe",
+      "paint": {
+        "fill-color": "hsl(210, 67%, 85%)"
       }
     },
     {
