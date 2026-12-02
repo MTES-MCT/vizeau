@@ -17,6 +17,7 @@ export type DepassementsListItemProps = {
   depassementsAlerte?: number | null
   depassementsReglementaires?: number | null
   additionalInfos?: AdditionalInfosProps
+  metasColor?: string
 }
 
 /**
@@ -32,6 +33,7 @@ export default function DepassementsListItem({
   depassementsAlerte,
   depassementsReglementaires,
   additionalInfos,
+  metasColor,
 }: DepassementsListItemProps) {
   const depassementsReglementairesValue = depassementsReglementaires ?? 0
   const depassementsAlerteValue = depassementsAlerte ?? 0
@@ -70,7 +72,7 @@ export default function DepassementsListItem({
               {title}
             </TruncatedText>
           </div>
-          <MetasList size="sm" metas={metas} />
+          <MetasList size="sm" metas={metas} color={metasColor} />
         </div>
         <div>
           {depassementsReglementairesValue > 0 && (

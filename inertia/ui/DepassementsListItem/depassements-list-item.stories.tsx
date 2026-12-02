@@ -1,3 +1,4 @@
+import { fr } from '@codegouvfr/react-dsfr'
 import DepassementsListItem, { DepassementsListItemProps } from './index'
 
 const meta = {
@@ -37,6 +38,10 @@ const meta = {
     depassementsAlerte: {
       control: 'number',
       description: 'Nombre de dépassements avec alerte. Masqué si nul.',
+    },
+    metasColor: {
+      control: 'color',
+      description: 'Couleur des métadonnées, icônes comprises.',
     },
     linkProps: {
       control: 'object',
@@ -93,5 +98,11 @@ export const AvecInfosAdditionnelles = {
 export const EnTantQueLien = {
   args: {
     linkProps: { href: '#' },
+  },
+}
+
+export const MétasGrises = {
+  args: {
+    metasColor: fr.colors.decisions.text.mention.grey.default,
   },
 }

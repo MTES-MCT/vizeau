@@ -17,8 +17,10 @@ import DepassementsListItem from '~/ui/DepassementsListItem'
 import {
   formatCaptageCommune,
   getEtatSeverity,
-  getInstallationTags,
+  getInstallationMotifTag,
+  getRecroisementMention,
   isInstallationAPart,
+  RECROISEMENT_MENTIONS,
 } from '~/functions/aac'
 
 type AnalysesSummary = {
@@ -82,18 +84,23 @@ function InstallationListItem({
   installation,
   priority,
   query,
+  showRecroisement,
 }: {
   aacCode: string
   installation: Installation
   priority: 'primary' | 'secondary'
   // Recherche en cours, en minuscules
   query: string
+  showRecroisement: boolean
 }) {
   const aPart = isInstallationAPart(installation)
   // Un captage à part n'est pas compté, ni présenté comme prioritaire : il ne l'est que par
   // défaut, quand la liste nationale ne lui donne aucune AAC valide
   const prioritaire = installation.prioritaire === true && !aPart
   const captagesRattaches = installation.captages_rattaches ?? []
+  const recroisement = showRecroisement ? getRecroisementMention(installation) : null
+  const code = installation.code_bss || installation.code
+  const motifTag = getInstallationMotifTag(installation)
 
   return (
     <DepassementsListItem
@@ -113,19 +120,33 @@ function InstallationListItem({
           alert: { text: installation.etat, severity: getEtatSeverity(installation.etat) },
         }),
       }}
-      tags={getInstallationTags(installation)}
+      tags={[
+        ...(installation.type ? [{ label: installation.type }] : []),
+        ...(motifTag ? [motifTag] : []),
+      ]}
       depassementsAlerte={installation.depassements_alerte}
       depassementsReglementaires={installation.depassements_reglementaires}
+      metasColor={fr.colors.decisions.text.mention.grey.default}
       metas={[
         {
           iconId: 'fr-icon-government-line',
           content: formatCaptageCommune(installation.commune, installation.departement),
         },
+        ...(code ? [{ iconId: 'fr-icon-hashtag', content: code }] : []),
         ...(captagesRattaches.length > 0
           ? [
               {
                 iconId: 'fr-icon-links-line',
                 content: getCaptagesRattachesLabel(captagesRattaches, query),
+              },
+            ]
+          : []),
+        ...(recroisement
+          ? [
+              {
+                iconId: 'fr-icon-map-pin-2-line',
+                content: recroisement.shortLabel,
+                tooltip: recroisement.description,
               },
             ]
           : []),
@@ -231,6 +252,15 @@ export default function AacCaptages({ aacCode, installations }: AacCaptagesProps
     [installations]
   )
 
+  // Quand tous les points sont rattachés par la géographie, une phrase au-dessus de la liste
+  // le dit une fois pour toutes, plutôt qu'une mention sur chaque carte
+  const allRecroisement = useMemo(
+    () =>
+      installations.length > 0 &&
+      installations.every((installation) => getRecroisementMention(installation) !== null),
+    [installations]
+  )
+
   // Les filtres s'appliquent aux deux listes. La recherche porte aussi sur les captages
   // rattachés, pour qu'un captage rangé dans une installation soit trouvé par son nom.
   const query = searchQuery.toLowerCase()
@@ -276,7 +306,7 @@ export default function AacCaptages({ aacCode, installations }: AacCaptagesProps
             className="fr-text--sm fr-mb-2w"
             style={{ color: fr.colors.decisions.text.mention.grey.default }}
           >
-            Sélectionner une période pour consulter l'évolution des données
+            Les chiffres d'analyses portent sur cette période.
           </p>
         </div>
 
@@ -436,6 +466,16 @@ export default function AacCaptages({ aacCode, installations }: AacCaptagesProps
           </SmallSection>
         )}
 
+        {allRecroisement && (
+          <p
+            className="fr-text--sm fr-mb-0 flex items-center gap-1"
+            style={{ color: fr.colors.decisions.text.mention.grey.default }}
+          >
+            Tous ces points sont rattachés à l'AAC par leur position géographique.
+            <Tooltip kind="click" title={RECROISEMENT_MENTIONS.recroisement.description} />
+          </p>
+        )}
+
         {filteredInstallations.length > 0 ? (
           <ul className="flex flex-col gap-2 fr-p-0">
             {filteredInstallations.map((installation, index) => (
@@ -445,6 +485,7 @@ export default function AacCaptages({ aacCode, installations }: AacCaptagesProps
                   installation={installation}
                   priority={index % 2 === 1 ? 'secondary' : 'primary'}
                   query={query}
+                  showRecroisement={!allRecroisement}
                 />
               </li>
             ))}
@@ -483,6 +524,7 @@ export default function AacCaptages({ aacCode, installations }: AacCaptagesProps
                       installation={installation}
                       priority={index % 2 === 1 ? 'secondary' : 'primary'}
                       query={query}
+                      showRecroisement={!allRecroisement}
                     />
                   </li>
                 ))}

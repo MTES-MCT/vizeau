@@ -1,3 +1,4 @@
+import { fr } from '@codegouvfr/react-dsfr'
 import LabelInfo, { LabelInfoProps } from './index'
 
 const meta = {
@@ -8,6 +9,7 @@ const meta = {
     icon: { control: 'text' },
     label: { control: 'text' },
     info: { control: 'text' },
+    color: { control: 'color' },
     size: {
       control: { type: 'select' },
       options: ['sm', 'md'],
@@ -46,5 +48,12 @@ export const LongueInfo = {
 export const SansInfo = {
   args: {
     info: undefined,
+  },
+}
+
+export const Colorée = {
+  args: {
+    info: undefined,
+    color: fr.colors.decisions.text.mention.grey.default,
   },
 }
