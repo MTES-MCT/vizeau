@@ -1,0 +1,39 @@
+.data-table table {
+  table-layout: fixed;
+}
+
+.data-table th,
+.data-table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.data-table .data-table__emphasis td {
+  font-weight: 700;
+}
+
+.data-table tbody tr:hover td,
+.data-table .data-table__active td {
+  background-color: var(--background-default-grey-hover);
+}
+
+/* Le DSFR ne fixe une colonne qu'à gauche */
+.data-table .data-table__fixed-end {
+  left: auto;
+  right: 0;
+}
+
+.data-table__container--scroll {
+  max-height: 355px;
+  overscroll-behavior: contain;
+}
+
+.data-table__container--scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.data-table__container--scroll thead th.fr-cell--fixed {
+  z-index: 3;
+}
