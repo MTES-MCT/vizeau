@@ -183,7 +183,18 @@ export function getCultureByCode(code: string | null | undefined): {
   }
 }
 
-export function getCultureColorByLabel(name: string): string {
+/**
+ * Libellés présents dans les données qui ne correspondent pas exactement
+ * au libellé d'un groupe de GROUPES_CULTURAUX.
+ */
+const CULTURE_LABEL_ALIASES: Record<string, string> = {
+  'Autres oléagineux': 'Autre oléagineux',
+  'Légumineuses à grains': 'Légumineux à grains',
+  'Gel (surfaces gelées sans production)': 'Gel industriel',
+}
+
+export function getCultureColorByLabel(label: string): string {
+  const name = CULTURE_LABEL_ALIASES[label] ?? label
   const group = Object.values(GROUPES_CULTURAUX).find((g) => g.label === name)
   return group?.color ?? getCultureCategoryColor(name)
 }
