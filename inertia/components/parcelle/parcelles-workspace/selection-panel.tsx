@@ -17,7 +17,6 @@ import ParcellesDrawer from '~/components/parcelle/parcelles-workspace/parcelles
 import {
   formatHectares,
   getCulturesSegments,
-  normalizeSearch,
   plural,
 } from '~/components/parcelle/parcelles-workspace/selection'
 import type { ExploitationsDraft } from '~/components/parcelle/parcelles-workspace/use_exploitations_draft'
@@ -28,7 +27,6 @@ import { getCultureByCode } from '~/functions/cultures_group'
 import { getParcelleExploitations } from '~/functions/projet_parcelles'
 import ButtonWithSelector from '~/ui/ButtonWithSelector'
 import EmptyPlaceholder from '~/ui/EmptyPlaceholder'
-import SearchWithFilters from '~/ui/SearchWithFilters'
 
 export type GroupBy = 'toutes' | 'exploitations' | 'pacage'
 
@@ -136,18 +134,10 @@ export default function SelectionPanel({
   const cultureFilter = culturesSegments
     .map((culture) => culture.label)
     .filter((label) => selectedCultures.has(label))
-  const [exploitationSearch, setExploitationSearch] = useState('')
-  // Les tiroirs PACAGE portent un numéro, pas un nom d'exploitation : pas de recherche par nom
-  const hasExploitationSearch = canGroupByExploitation && groupBy !== 'pacage'
-  const exploitationNeedle = hasExploitationSearch ? normalizeSearch(exploitationSearch) : ''
-  const matchesExploitationSearch = (name: string) =>
-    normalizeSearch(name).includes(exploitationNeedle)
-
   const filteredParcelles = parcelles.filter(
     (parcelle) =>
-      (cultureFilter.length === 0 ||
-        cultureFilter.includes(getCultureByCode(parcelle.cultureCode).label)) &&
-      (!exploitationNeedle || matchesExploitationSearch(getExploitationName(parcelle) ?? ''))
+      cultureFilter.length === 0 ||
+      cultureFilter.includes(getCultureByCode(parcelle.cultureCode).label)
   )
 
   const toggleCulture = (label: string, isSelected: boolean) => {
@@ -249,17 +239,7 @@ export default function SelectionPanel({
       )}
 
       <div className="flex flex-col gap-2">
-        {hasExploitationSearch ? (
-          <SearchWithFilters
-            searchPlaceholder="Rechercher par exploitation"
-            defaultSearchValue={exploitationSearch}
-            onSearchChange={(event) => setExploitationSearch(event.target.value)}
-          >
-            {cultureFilterBlock}
-          </SearchWithFilters>
-        ) : (
-          cultureFilterBlock
-        )}
+        {cultureFilterBlock}
         {canGroupByExploitation && groupBy === 'exploitations' ? (
           <ExploitationsGrouping
             millesime={millesime}
@@ -269,7 +249,7 @@ export default function SelectionPanel({
             getOutsideExploitation={getOutsideExploitation}
             zoneStatus={zoneExploitations.status}
             onZoneRetry={zoneExploitations.retry}
-            isFiltered={cultureFilter.length > 0 || Boolean(exploitationNeedle)}
+            isFiltered={cultureFilter.length > 0}
             onParcelleClick={onParcelleClick}
             onParcelleRemove={onParcelleRemove}
             onParcellesRemove={onParcellesRemove}
@@ -283,7 +263,7 @@ export default function SelectionPanel({
             selectionPacages={selectionPacages}
             targetedPacage={targetedPacage}
             onTargetedPacageReached={onTargetedPacageReached}
-            isFiltered={cultureFilter.length > 0 || Boolean(exploitationNeedle)}
+            isFiltered={cultureFilter.length > 0}
             onParcelleClick={onParcelleClick}
             onParcelleRemove={onParcelleRemove}
             onParcellesRemove={onParcellesRemove}
