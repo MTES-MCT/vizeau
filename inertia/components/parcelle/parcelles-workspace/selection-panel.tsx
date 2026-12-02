@@ -44,7 +44,6 @@ export type SelectionPanelProps = {
   removedParcelles: SelectedParcelle[]
   onParcelleClick: (parcelle: SelectedParcelle) => void
   onParcelleRestore: (parcelle: SelectedParcelle) => void
-  onParcelleRemove: (parcelle: SelectedParcelle) => void
   /** Retire d'un coup les parcelles d'un tiroir. */
   onParcellesRemove: (parcelles: SelectedParcelle[]) => void
   /** Exploitations du projet : permet de regrouper les parcelles par exploitation ajoutée. */
@@ -71,7 +70,6 @@ export default function SelectionPanel({
   removedParcelles,
   onParcelleClick,
   onParcelleRestore,
-  onParcelleRemove,
   onParcellesRemove,
   exploitations,
   pacages,
@@ -251,7 +249,6 @@ export default function SelectionPanel({
             onZoneRetry={zoneExploitations.retry}
             isFiltered={cultureFilter.length > 0}
             onParcelleClick={onParcelleClick}
-            onParcelleRemove={onParcelleRemove}
             onParcellesRemove={onParcellesRemove}
           />
         ) : pacages && groupBy === 'pacage' ? (
@@ -265,7 +262,6 @@ export default function SelectionPanel({
             onTargetedPacageReached={onTargetedPacageReached}
             isFiltered={cultureFilter.length > 0}
             onParcelleClick={onParcelleClick}
-            onParcelleRemove={onParcelleRemove}
             onParcellesRemove={onParcellesRemove}
           />
         ) : filteredParcelles.length === 0 ? (
@@ -282,7 +278,6 @@ export default function SelectionPanel({
                 isNew={addedParcelleIds.has(parcelle.rpgId)}
                 exploitationName={getExploitationName(parcelle)}
                 onClick={onParcelleClick}
-                onRemove={onParcelleRemove}
               />
             ))}
           </ul>

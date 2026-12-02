@@ -10,8 +10,6 @@ type ParcelleItemProps = {
   isNew?: boolean
   /** Parcelle retirée du brouillon : barrée, avec un bouton pour la restaurer. */
   onRestore?: (parcelle: SelectedParcelle) => void
-  /** Parcelle de la sélection : un bouton la retire. */
-  onRemove?: (parcelle: SelectedParcelle) => void
   /** Exploitation du projet qui déclare la parcelle, ou mention de son absence. */
   exploitationName?: string
   onClick: (parcelle: SelectedParcelle) => void
@@ -22,7 +20,6 @@ export default function ParcelleItem({
   parcelle,
   isNew = false,
   onRestore,
-  onRemove,
   exploitationName,
   onClick,
 }: ParcelleItemProps) {
@@ -84,15 +81,6 @@ export default function ParcelleItem({
         </button>
       ) : (
         <div className={rowClassName}>{content}</div>
-      )}
-      {onRemove && (
-        <Button
-          priority="tertiary no outline"
-          iconId="fr-icon-close-line"
-          size="small"
-          title={`Retirer la parcelle RPG ${parcelle.rpgId} de la sélection`}
-          onClick={() => onRemove(parcelle)}
-        />
       )}
       {onRestore && (
         <Button

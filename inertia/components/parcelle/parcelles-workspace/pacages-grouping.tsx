@@ -29,7 +29,6 @@ type PacagesGroupingProps = {
   /** Filtre actif : les tiroirs sans parcelle filtrée sont masqués. */
   isFiltered?: boolean
   onParcelleClick: (parcelle: SelectedParcelle) => void
-  onParcelleRemove: (parcelle: SelectedParcelle) => void
   onParcellesRemove: (parcelles: SelectedParcelle[]) => void
 }
 
@@ -54,7 +53,6 @@ export default function PacagesGrouping({
   onTargetedPacageReached,
   isFiltered = false,
   onParcelleClick,
-  onParcelleRemove,
   onParcellesRemove,
 }: PacagesGroupingProps) {
   const groupedRpgIds = new Set<string>()
@@ -168,7 +166,6 @@ export default function PacagesGrouping({
           isNew={addedParcelleIds.has(parcelle.rpgId)}
           exploitationName={exploitant ?? undefined}
           onClick={onParcelleClick}
-          onRemove={onParcelleRemove}
         />
       ))}
     </ul>

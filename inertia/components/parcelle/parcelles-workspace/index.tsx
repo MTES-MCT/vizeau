@@ -246,7 +246,7 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
   }
 
   // Une parcelle cliquée sur la carte est ajoutée et sa fiche s'ouvre. Déjà sélectionnée, elle
-  // le reste : on la retire explicitement, depuis la fiche ou la liste.
+  // le reste : on la retire explicitement, depuis la fiche.
   const handleParcelleClick = (parcelle: SelectedParcelle) => {
     if (!selectedIds.has(parcelle.rpgId)) addParcelle(parcelle)
     openFiche(parcelle)
@@ -423,7 +423,6 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
                   addedParcelleIds={draft.addedParcelleIds}
                   removedParcelles={draft.removedParcelles}
                   onParcelleRestore={draft.toggleParcelle}
-                  onParcelleRemove={draft.toggleParcelle}
                   onParcellesRemove={removeParcelles}
                   onParcelleClick={showParcelle}
                   exploitations={exploitations.isEnabled ? exploitations : undefined}
