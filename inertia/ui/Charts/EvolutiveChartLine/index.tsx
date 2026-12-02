@@ -1,4 +1,3 @@
-import { Range } from '@codegouvfr/react-dsfr/Range'
 import {
   Chart as ChartJS,
   CategoryScale,
@@ -7,10 +6,12 @@ import {
   PointElement,
   Tooltip,
   Legend,
+  type Plugin,
 } from 'chart.js'
-import { forwardRef, useState, useMemo, useEffect } from 'react'
+import { forwardRef, useMemo } from 'react'
 import { Line } from 'react-chartjs-2'
-import { min, max } from 'lodash-es'
+import { fr } from '@codegouvfr/react-dsfr'
+import { darkenColor } from '~/functions/colors'
 
 export type EvolutiveChartLineProps = {
   chartItems: {
@@ -29,6 +30,29 @@ export type EvolutiveChartLineProps = {
   yAxisRightLabel?: string
   unit?: string
   chartHeight?: number
+  yAxisUnit?: string
+  yMin?: number
+  pointBorder?: boolean
+}
+
+const Y_AXIS_UNIT_HEIGHT = 20
+
+function yAxisUnitPlugin(unit: string): Plugin<'line'> {
+  return {
+    id: 'yAxisUnit',
+    afterDraw: (chart) => {
+      const scale = chart.scales.y
+      if (!scale) return
+      const { ctx } = chart
+      ctx.save()
+      ctx.font = 'bold 12px Marianne, arial, sans-serif'
+      ctx.fillStyle = fr.colors.getHex({ isDark: false }).decisions.text.title.grey.default
+      ctx.textAlign = 'right'
+      ctx.textBaseline = 'top'
+      ctx.fillText(unit, scale.right - 4, 0)
+      ctx.restore()
+    },
+  }
 }
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend)
@@ -43,59 +67,42 @@ const EvolutiveChartLine = forwardRef<ChartJS<'line'> | undefined, EvolutiveChar
       yAxisRightLabel = '',
       unit = '%',
       chartHeight,
+      yAxisUnit,
+      yMin,
+      pointBorder = false,
     },
     ref
   ) {
-    const labels = chartItems.labels || []
     const legendSizeMap = {
       sm: { box: 15, font: 12 },
       md: { box: 20, font: 16 },
       lg: { box: 25, font: 20 },
     }
 
-    // Use lodash for min/max calculation
-    const minDate = labels.length > 0 ? (min(labels) ?? 0) : 0
-    const maxDate = labels.length > 0 ? (max(labels) ?? 0) : 0
-
-    const [minValue, setMinValue] = useState(minDate)
-    const [maxValue, setMaxValue] = useState(maxDate)
-
-    // Sync minValue/maxValue with bounds if labels/minDate/maxDate change
-    useEffect(() => {
-      setMinValue((prev) => {
-        if (prev < minDate || prev > maxDate) return minDate
-        return prev
-      })
-      setMaxValue((prev) => {
-        if (prev > maxDate || prev < minDate) return maxDate
-        return prev
-      })
-    }, [minDate, maxDate, labels])
-
-    const filteredChartItems = useMemo(() => {
-      const indices = labels.reduce<number[]>((acc, label, i) => {
-        if (label >= minValue && label <= maxValue) {
-          acc.push(i)
-        }
-        return acc
-      }, [])
-
+    const displayedChartItems = useMemo(() => {
+      if (!pointBorder) return chartItems
       return {
-        labels: indices.map((i) => labels[i]),
+        labels: chartItems.labels,
         datasets: chartItems.datasets.map((dataset) => ({
           ...dataset,
-          data: indices.map((i) => dataset.data[i]),
+          borderWidth: 3,
+          pointRadius: 3.6,
+          pointBackgroundColor: dataset.borderColor,
+          pointBorderColor: darkenColor(dataset.borderColor),
+          pointBorderWidth: 1,
         })),
       }
-    }, [minValue, maxValue, chartItems])
+    }, [chartItems, pointBorder])
+    const plugins = useMemo(() => (yAxisUnit ? [yAxisUnitPlugin(yAxisUnit)] : []), [yAxisUnit])
 
-    const hasRightAxis = filteredChartItems.datasets.some((ds) => ds.yAxisID === 'y1')
+    const hasRightAxis = chartItems.datasets.some((ds) => ds.yAxisID === 'y1')
     const computedChartHeight =
-      chartHeight ?? Math.min(Math.max(320, 240 + filteredChartItems.datasets.length * 24), 700)
+      chartHeight ?? Math.min(Math.max(320, 240 + chartItems.datasets.length * 24), 700)
 
     const options = {
       responsive: true,
       maintainAspectRatio: false,
+      ...(yAxisUnit && { layout: { padding: { top: Y_AXIS_UNIT_HEIGHT } } }),
       scales: {
         x: {
           ...(xAxisLabel
@@ -111,6 +118,7 @@ const EvolutiveChartLine = forwardRef<ChartJS<'line'> | undefined, EvolutiveChar
         y: {
           type: 'linear' as const,
           position: 'left' as const,
+          ...(yMin !== undefined && { min: yMin }),
           ...(yAxisLabel
             ? {
                 title: {
@@ -184,22 +192,8 @@ const EvolutiveChartLine = forwardRef<ChartJS<'line'> | undefined, EvolutiveChar
     }
 
     return (
-      <div className="flex flex-col gap-10">
-        <Range
-          double={true}
-          small={true}
-          min={minDate}
-          max={maxDate}
-          label={''}
-          nativeInputProps={[
-            { value: minValue, onChange: (e) => setMinValue(Number(e.target.value)) },
-            { value: maxValue, onChange: (e) => setMaxValue(Number(e.target.value)) },
-          ]}
-        />
-
-        <div style={{ height: `${computedChartHeight}px` }}>
-          <Line ref={ref} options={options} data={filteredChartItems} />
-        </div>
+      <div style={{ height: `${computedChartHeight}px` }}>
+        <Line ref={ref} options={options} data={displayedChartItems} plugins={plugins} />
       </div>
     )
   }
