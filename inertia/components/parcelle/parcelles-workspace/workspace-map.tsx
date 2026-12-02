@@ -5,6 +5,7 @@ import ParcellesSelectionMap, {
   ParcellesMapLayers,
   ParcellesSelectionMapHandle,
   SelectedParcelle,
+  TargetedGroup,
 } from '~/components/map/parcelles-selection-map'
 import type { BaseMapId } from '~/components/map/styles/base_maps'
 import {
@@ -31,6 +32,8 @@ export type WorkspaceMapProps = {
   onBaseMapChange?: (baseMap: BaseMapId) => void
   /** Parcelle entourée d'un halo, celle dont la fiche est ouverte. */
   markedParcelleId?: string | null
+  /** Groupe de parcelles ciblé depuis un tiroir de la sélection. */
+  targetedGroup?: TargetedGroup | null
 }
 
 export default function WorkspaceMap({

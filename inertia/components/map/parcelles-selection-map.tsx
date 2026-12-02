@@ -103,6 +103,11 @@ type ParcellesSelectionMapProps = {
    * ouverte. Le halo de `focusParcelle` passe devant.
    */
   markedParcelleId?: string | null
+  /**
+   * Groupe ciblé, par exemple les parcelles d'un PACAGE : entourées d'un halo, elles sont seules à
+   * garder la couleur de la sélection, et le bandeau au-dessus de la carte le décrit.
+   */
+  targetedGroup?: TargetedGroup | null
   layers?: ParcellesMapLayers
   baseMap?: BaseMapId
   onBaseMapChange?: (baseMap: BaseMapId) => void
@@ -115,9 +120,17 @@ type ParcellesSelectionMapProps = {
   hideMillesimeSelect?: boolean
 }
 
+export type TargetedGroup = {
+  label: string
+  parcelleIds: string[]
+  onClear: () => void
+}
+
 export type ParcellesSelectionMapHandle = {
   /** Zoome sur la parcelle et l'entoure d'un halo, jusqu'à ce qu'elle sorte du cadre. */
   focusParcelle: (parcelle: SelectedParcelle) => void
+  /** Cadre les parcelles, sans s'en approcher plus que pour une parcelle mise en avant. */
+  fitParcelles: (parcelles: SelectedParcelle[]) => void
   getBounds: () => Bbox | undefined
 }
 
@@ -136,6 +149,7 @@ const ParcellesSelectionMapContent = forwardRef<
     initialView,
     highlightedAacCodes = EMPTY_IDS,
     markedParcelleId = null,
+    targetedGroup = null,
     layers = DEFAULT_LAYERS,
     baseMap: baseMapProp,
     onBaseMapChange,
@@ -243,10 +257,16 @@ const ParcellesSelectionMapContent = forwardRef<
       // Les parcelles non bio doivent rester cliquables pendant la sélection
       showBioOnly: false,
       visibleCultures: layers.visibleCultures,
-      highlightedParcelleIds: selectedParcelleIds,
+      // Le reste de la sélection s'efface derrière le groupe ciblé. Seules ses parcelles
+      // sélectionnées en gardent la couleur : celles d'un groupe de parcelles retirées n'ont que
+      // le halo.
+      highlightedParcelleIds: targetedGroup
+        ? selectedParcelleIds.filter((rpgId) => targetedGroup.parcelleIds.includes(rpgId))
+        : selectedParcelleIds,
       hoveredParcelleIds: EMPTY_IDS,
       unavailableParcelleIds,
       focusedParcelleId: haloParcelleId,
+      groupParcelleIds: targetedGroup?.parcelleIds ?? EMPTY_IDS,
       highlightedAacCodes,
     }),
     [
@@ -257,6 +277,7 @@ const ParcellesSelectionMapContent = forwardRef<
       selectedParcelleIds,
       unavailableParcelleIds,
       haloParcelleId,
+      targetedGroup?.parcelleIds,
       highlightedAacCodes,
     ]
   )
@@ -381,6 +402,22 @@ const ParcellesSelectionMapContent = forwardRef<
       focusedCentroidRef.current = center
       setFocusedParcelleId(rpgId)
     },
+    fitParcelles(parcelles: SelectedParcelle[]) {
+      const centroids = parcelles.flatMap(({ centroid }) => (centroid ? [centroid] : []))
+      if (!mapRef.current || centroids.length === 0) return
+      const xs = centroids.map(({ x }) => x)
+      const ys = centroids.map(({ y }) => y)
+      // Emprise des centroïdes : la marge autour garde visibles les parcelles des bords
+      zoomOnBbox(
+        mapRef.current,
+        [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+        {
+          padding: BOUNDS_PADDING * 2,
+          minZoom: PARCELLES_MIN_ZOOM,
+          maxZoom: FOCUS_ZOOM,
+        }
+      )
+    },
     getBounds() {
       const bounds = mapRef.current?.getBounds()
       return bounds && [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()]
@@ -492,6 +529,7 @@ const ParcellesSelectionMapContent = forwardRef<
       <ParcelleHoverBand
         parcelle={hoveredParcelle}
         status={hoveredParcelle ? getHoveredStatus(hoveredParcelle.rpgId) : undefined}
+        targetedGroup={targetedGroup}
       />
       <div className="relative flex-1 min-h-0">
         {!hasHeader && aacSelect && <div className="absolute top-2 left-2 z-10">{aacSelect}</div>}

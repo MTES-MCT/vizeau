@@ -1,4 +1,5 @@
 import { fr } from '@codegouvfr/react-dsfr'
+import Button from '@codegouvfr/react-dsfr/Button'
 
 import { getCultureByCode } from '~/functions/cultures_group'
 import type { ParcelleAgricole } from './styles/parcelles-agricoles'
@@ -10,6 +11,8 @@ type ParcelleHoverBandProps = {
   parcelle: ParcelleAgricole | null
   /** Absente en consultation. */
   status?: HoveredParcelleStatus
+  /** Groupe de parcelles ciblé sur la carte, décrit à droite avec de quoi arrêter le ciblage. */
+  targetedGroup?: { label: string; onClear: () => void } | null
 }
 
 const mentionColor = fr.colors.decisions.text.mention.grey.default
@@ -35,24 +38,52 @@ const STATUS = {
 /*
  * Bandeau au-dessus de la carte qui décrit la parcelle survolée, à la place d'une infobulle
  * qui suivrait le pointeur. Sa hauteur est fixe : la carte ne bouge pas d'une parcelle à
- * l'autre.
+ * l'autre. À droite, le groupe ciblé reste affiché tant qu'il l'est sur la carte.
  */
-export default function ParcelleHoverBand({ parcelle, status }: ParcelleHoverBandProps) {
+export default function ParcelleHoverBand({
+  parcelle,
+  status,
+  targetedGroup,
+}: ParcelleHoverBandProps) {
   return (
     <div
-      className="shrink-0 flex flex-col justify-center fr-px-2w overflow-hidden"
+      className="shrink-0 flex items-center gap-4 fr-px-2w overflow-hidden"
       style={{
         height: '3.5rem',
         background: fr.colors.decisions.background.default.grey.default,
         borderBottom: `1px solid ${fr.colors.decisions.border.default.grey.default}`,
       }}
     >
-      {parcelle ? (
-        <ParcelleDescription parcelle={parcelle} status={status} />
-      ) : (
-        <p className="fr-text--sm fr-mb-0" style={{ color: mentionColor }}>
-          Survolez une parcelle pour afficher ses informations.
-        </p>
+      <div className="flex flex-col justify-center flex-1 min-w-0">
+        {parcelle ? (
+          <ParcelleDescription parcelle={parcelle} status={status} />
+        ) : (
+          <p className="fr-text--sm fr-mb-0 truncate" style={{ color: mentionColor }}>
+            Survolez une parcelle pour afficher ses informations.
+          </p>
+        )}
+      </div>
+      {targetedGroup && (
+        <div className="flex items-center gap-2 shrink min-w-0 max-w-1/2" role="status">
+          <span
+            className="fr-icon-focus-3-fill fr-icon--sm shrink-0"
+            style={{ color: fr.colors.decisions.text.actionHigh.blueFrance.default }}
+            aria-hidden="true"
+          />
+          <span className="fr-text--sm fr-text--bold fr-mb-0 truncate" title={targetedGroup.label}>
+            {targetedGroup.label}
+          </span>
+          <Button
+            className="shrink-0"
+            priority="tertiary"
+            size="small"
+            iconId="fr-icon-close-line"
+            iconPosition="right"
+            onClick={targetedGroup.onClear}
+          >
+            Ne plus cibler
+          </Button>
+        </div>
       )}
     </div>
   )

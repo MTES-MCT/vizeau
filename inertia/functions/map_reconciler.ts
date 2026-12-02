@@ -11,10 +11,12 @@ import {
   getCultureGroupCode,
   getCultureGroupsFilter,
   getFocusedParcelleFilter,
+  getParcelleIdsFilter,
   getParcellesLayers,
   getParcellesSource,
   isBioLayerId,
   isFocusLayerId,
+  isGroupLayerId,
   PARCELLES_BIO_FILL_LAYER_ID,
   PARCELLES_BIO_OUTLINE_LAYER_ID,
   PARCELLES_FILL_LAYER_ID,
@@ -69,6 +71,8 @@ export type MapDesiredState = {
   unavailableParcelleIds: string[]
   /** Parcelle mise en avant par un halo. */
   focusedParcelleId?: string | null
+  /** Parcelles d'un groupe mis en avant par un halo fixe, par exemple celles d'un tiroir de la sélection. */
+  groupParcelleIds?: string[]
   /** AAC mises en valeur sur la carte : celle de la barre latérale, celles d'un projet ou d'une exploitation */
   highlightedAacCodes: string[]
 }
@@ -310,7 +314,12 @@ const applyCultureFilter = (map: MaplibreMap, state: MapDesiredState) => {
   const bioFilter: ExpressionSpecification = ['all', BIO_FILTER, filter]
 
   for (const layerId of PARCELLES_LAYER_IDS) {
-    if (layerId !== PARCELLES_PROBE_LAYER_ID && !isFocusLayerId(layerId) && map.getLayer(layerId)) {
+    if (
+      layerId !== PARCELLES_PROBE_LAYER_ID &&
+      !isFocusLayerId(layerId) &&
+      !isGroupLayerId(layerId) &&
+      map.getLayer(layerId)
+    ) {
       map.setFilter(layerId, isBioLayerId(layerId) ? bioFilter : filter)
     }
   }
@@ -332,6 +341,17 @@ const applyParcelleFocus = (map: MaplibreMap, state: MapDesiredState) => {
 
   for (const layerId of PARCELLES_LAYER_IDS) {
     if (isFocusLayerId(layerId) && map.getLayer(layerId)) {
+      map.setFilter(layerId, filter)
+    }
+  }
+}
+
+/** Comme le halo de la parcelle mise en avant, celui du groupe ignore le filtre des cultures. */
+const applyParcelleGroup = (map: MaplibreMap, state: MapDesiredState) => {
+  const filter = getParcelleIdsFilter(dedupe(state.groupParcelleIds ?? []))
+
+  for (const layerId of PARCELLES_LAYER_IDS) {
+    if (isGroupLayerId(layerId) && map.getLayer(layerId)) {
       map.setFilter(layerId, filter)
     }
   }
@@ -448,6 +468,7 @@ export const reconcileMap = (
   applyCultureFilter(map, state)
   applyAacSelection(map, state)
   applyParcelleFocus(map, state)
+  applyParcelleGroup(map, state)
 
   const appliedFeatureStates = applyParcelleFeatureStates(
     map,
@@ -497,4 +518,5 @@ export const getDesiredStateKey = (state: MapDesiredState): string =>
     serializeIds(state.unavailableParcelleIds),
     serializeIds(state.highlightedAacCodes),
     state.focusedParcelleId ?? '',
+    serializeIds(state.groupParcelleIds ?? []),
   ].join('|')

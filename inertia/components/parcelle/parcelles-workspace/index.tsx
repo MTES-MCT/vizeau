@@ -14,6 +14,10 @@ import ExploitationsMethod from '~/components/parcelle/parcelles-workspace/explo
 import { usePacageSearchAvailable } from '~/components/parcelle/parcelles-workspace/pacage_search'
 import PacageMethod from '~/components/parcelle/parcelles-workspace/pacage-method'
 import ParcelleFiche from '~/components/parcelle/parcelles-workspace/parcelle-fiche'
+import {
+  type DrawerHighlight,
+  DrawerHighlightContext,
+} from '~/components/parcelle/parcelles-workspace/parcelles-drawer'
 import PanelTabs, { PanelTab } from '~/components/parcelle/parcelles-workspace/panel-tabs'
 import {
   formatHectares,
@@ -118,6 +122,16 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
   const [panelTab, setPanelTab] = useState<PanelTab>('selection')
   const [groupBy, setGroupBy] = useState<GroupBy>('toutes')
   const [targetedPacage, setTargetedPacage] = useState<TargetedPacage | null>(null)
+  // Parcelles du tiroir ciblé dans la sélection, entourées d'un halo sur la carte
+  const [drawerHighlight, setDrawerHighlight] = useState<DrawerHighlight | null>(null)
+  const drawerHighlightControls = useMemo(
+    () => ({
+      activeOwner: drawerHighlight?.owner ?? null,
+      setHighlight: setDrawerHighlight,
+      fitParcelles: (parcelles: SelectedParcelle[]) => mapRef.current?.fitParcelles(parcelles),
+    }),
+    [drawerHighlight?.owner]
+  )
   // Numéro de la dernière demande : la demande est effacée une fois traitée, le compteur reste
   const targetedPacageRequest = useRef(0)
   const draft = useParcellesDraft(initialSelection, millesime, props.savedSelection)
@@ -177,6 +191,10 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
 
   const openFiche = (parcelle: SelectedParcelle) => {
     setFicheParcelle(parcelle)
+    // Hors du groupe ciblé, la parcelle serait éteinte avec le reste : le ciblage cesse
+    setDrawerHighlight((current) =>
+      current && !current.rpgIds.includes(parcelle.rpgId) ? null : current
+    )
     if (isPacageSearchAvailable) pacages.lookupParcelle(parcelle)
     // Sans quoi la fiche resterait sur « Non disponible » après un échec
     if (zoneExploitations.status === 'error') zoneExploitations.retry()
@@ -371,6 +389,13 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
             baseMap={props.baseMap}
             onBaseMapChange={props.onBaseMapChange}
             markedParcelleId={ficheParcelle?.rpgId}
+            targetedGroup={
+              drawerHighlight && {
+                label: drawerHighlight.label,
+                parcelleIds: drawerHighlight.rpgIds,
+                onClear: () => setDrawerHighlight(null),
+              }
+            }
           />
         ),
       }}
@@ -390,25 +415,27 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
             layers.panel
           ) : (
             <RemoveParcellesContext.Provider value={removeParcellesConfirm.request}>
-              <SelectionPanel
-                title={selectionTitle}
-                millesime={millesime}
-                parcelles={draft.selectedParcelles}
-                addedParcelleIds={draft.addedParcelleIds}
-                removedParcelles={draft.removedParcelles}
-                onParcelleRestore={draft.toggleParcelle}
-                onParcelleRemove={draft.toggleParcelle}
-                onParcellesRemove={removeParcelles}
-                onParcelleClick={showParcelle}
-                exploitations={exploitations.isEnabled ? exploitations : undefined}
-                pacages={isPacageSearchAvailable ? pacages : undefined}
-                zoneExploitations={zoneExploitations}
-                selectionPacages={selectionPacages}
-                groupBy={groupBy}
-                onGroupByChange={changeGroupBy}
-                targetedPacage={targetedPacage}
-                onTargetedPacageReached={() => setTargetedPacage(null)}
-              />
+              <DrawerHighlightContext.Provider value={drawerHighlightControls}>
+                <SelectionPanel
+                  title={selectionTitle}
+                  millesime={millesime}
+                  parcelles={draft.selectedParcelles}
+                  addedParcelleIds={draft.addedParcelleIds}
+                  removedParcelles={draft.removedParcelles}
+                  onParcelleRestore={draft.toggleParcelle}
+                  onParcelleRemove={draft.toggleParcelle}
+                  onParcellesRemove={removeParcelles}
+                  onParcelleClick={showParcelle}
+                  exploitations={exploitations.isEnabled ? exploitations : undefined}
+                  pacages={isPacageSearchAvailable ? pacages : undefined}
+                  zoneExploitations={zoneExploitations}
+                  selectionPacages={selectionPacages}
+                  groupBy={groupBy}
+                  onGroupByChange={changeGroupBy}
+                  targetedPacage={targetedPacage}
+                  onTargetedPacageReached={() => setTargetedPacage(null)}
+                />
+              </DrawerHighlightContext.Provider>
             </RemoveParcellesContext.Provider>
           ),
       }}

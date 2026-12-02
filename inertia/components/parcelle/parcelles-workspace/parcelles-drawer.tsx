@@ -1,10 +1,41 @@
 import { fr } from '@codegouvfr/react-dsfr'
 import { Tooltip } from '@codegouvfr/react-dsfr/Tooltip'
-import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import Button from '@codegouvfr/react-dsfr/Button'
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type Dispatch,
+  type MouseEvent,
+  type ReactNode,
+  type SetStateAction,
+} from 'react'
+
+import type { SelectedParcelle } from '~/components/map/parcelles-selection-map'
 
 import CulturesRepartition from '~/components/parcelle/parcelles-workspace/cultures-repartition'
 import { plural } from '~/components/parcelle/parcelles-workspace/selection'
 import type { StackedProgressBarSegment } from '~/ui/StackedProgressBar'
+
+/** Parcelles ciblées sur la carte par le tiroir `owner`, le seul à pouvoir les retirer. */
+export type DrawerHighlight = {
+  owner: string
+  rpgIds: string[]
+  /** Description du groupe ciblé, affichée au-dessus de la carte. */
+  label: string
+}
+
+/** Fournit aux tiroirs de quoi mettre leurs parcelles en avant sur la carte, un seul à la fois. */
+export const DrawerHighlightContext = createContext<{
+  /** Tiroir dont les parcelles sont mises en avant. */
+  activeOwner: string | null
+  setHighlight: Dispatch<SetStateAction<DrawerHighlight | null>>
+  /** Cadre la carte sur les parcelles. */
+  fitParcelles: (parcelles: SelectedParcelle[]) => void
+} | null>(null)
 
 type ParcellesDrawerProps = {
   title: string
@@ -24,6 +55,10 @@ type ParcellesDrawerProps = {
    * reprendrait à chaque remontage (filtre, recherche de PACAGE…).
    */
   onFocusRequestHandled?: () => void
+  /** Parcelles que le bouton de l'en-tête cible sur la carte. */
+  highlightParcelles?: SelectedParcelle[]
+  /** Description du groupe ciblé, au-dessus de la carte : à défaut, d'après le titre. */
+  highlightLabel?: string
   /** Boutons d'action du groupe, au-dessus de la liste qui défile. */
   actions?: ReactNode
   /** Action discrète affichée à droite du titre, hors du bouton qui ouvre le tiroir. */
@@ -41,10 +76,16 @@ export default function ParcellesDrawer({
   variant = 'default',
   focusRequest,
   onFocusRequestHandled,
+  highlightParcelles,
+  highlightLabel,
   actions,
   headerAction,
   children,
 }: ParcellesDrawerProps) {
+  const highlight = useDrawerHighlight(
+    highlightParcelles,
+    highlightLabel ?? `Parcelles « ${title} »`
+  )
   // Fermé par défaut : la liste des exploitations reste lisible au fil des ajouts
   const [isOpen, setIsOpen] = useState(focusRequest !== undefined)
   const headerRef = useRef<HTMLButtonElement>(null)
@@ -160,7 +201,21 @@ export default function ParcellesDrawer({
             }}
             aria-hidden="true"
           />
-          {headerAction && <span className="fr-my-n1v">{headerAction}</span>}
+          {(highlight.isAvailable || headerAction) && (
+            <span className="flex fr-my-n1v">
+              {highlight.isAvailable && (
+                <Button
+                  priority="tertiary no outline"
+                  size="small"
+                  iconId={highlight.isActive ? 'fr-icon-focus-3-fill' : 'fr-icon-focus-3-line'}
+                  title={highlight.isActive ? 'Ne plus cibler sur la carte' : 'Cibler sur la carte'}
+                  aria-pressed={highlight.isActive}
+                  onClick={highlight.toggle}
+                />
+              )}
+              {headerAction}
+            </span>
+          )}
         </div>
         {culturesSegments.length > 0 && (
           <div className="fr-px-3v fr-pb-3v">
@@ -178,6 +233,47 @@ export default function ParcellesDrawer({
       </div>
     </section>
   )
+}
+
+/**
+ * Ciblage sur la carte des parcelles du tiroir, basculé par le bouton de l'en-tête. Un seul tiroir
+ * à la fois : en cibler un autre éteint celui-ci.
+ */
+function useDrawerHighlight(parcelles: SelectedParcelle[] | undefined, label: string) {
+  const controls = useContext(DrawerHighlightContext)
+  const owner = useId()
+  const isActive = controls?.activeOwner === owner
+  // Les parcelles changent de référence à chaque rendu du parent : seul leur contenu compte
+  const idsKey = parcelles?.map((parcelle) => parcelle.rpgId).join(',') ?? ''
+  const setHighlight = controls?.setHighlight
+  const clear = () => setHighlight?.((current) => (current?.owner === owner ? null : current))
+
+  // Suit le contenu du tiroir (filtre, retrait…), et s'éteint s'il se vide
+  useEffect(() => {
+    if (!setHighlight || !isActive) return
+    setHighlight((current) => {
+      if (current?.owner !== owner) return current
+      if (idsKey === '') return null
+      return current.rpgIds.join(',') === idsKey && current.label === label
+        ? current
+        : { owner, rpgIds: idsKey.split(','), label }
+    })
+  }, [setHighlight, isActive, owner, idsKey, label])
+
+  // Un tiroir qui disparaît (regroupement changé, PACAGE retiré…) emporte sa mise en avant
+  useEffect(
+    () => () => setHighlight?.((current) => (current?.owner === owner ? null : current)),
+    [setHighlight, owner]
+  )
+
+  const toggle = () => {
+    if (!controls || !parcelles) return
+    if (isActive) return clear()
+    controls.setHighlight({ owner, rpgIds: idsKey.split(','), label })
+    controls.fitParcelles(parcelles)
+  }
+
+  return { isAvailable: Boolean(controls) && idsKey !== '', isActive, toggle }
 }
 
 /** Durée de l'animation de défilement vers un tiroir, en millisecondes. */

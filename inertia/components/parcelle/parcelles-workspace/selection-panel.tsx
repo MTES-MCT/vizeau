@@ -195,6 +195,8 @@ export default function SelectionPanel({
       variant="removed"
       title={`${plural(removedParcelles.length, 'parcelle')} retirée${removedParcelles.length > 1 ? 's' : ''}`}
       summary={`−${formatHectares(removedSurface)} ha · seront détachées de la sélection initiale à la validation`}
+      highlightParcelles={removedParcelles}
+      highlightLabel="Parcelles retirées de la sélection"
     >
       <ul className={listClassName} style={listStyle}>
         {removedParcelles.map((parcelle) => (

@@ -276,6 +276,8 @@ export default function PacagesGrouping({
             ].join(' · ')}
             newCount={countNew(groupParcelles)}
             culturesSegments={getCulturesSegments(groupParcelles)}
+            highlightParcelles={groupParcelles}
+            highlightLabel={`Parcelles rattachées au PACAGE ${group.pacage}`}
             headerAction={
               <RemoveAllButton
                 groupName={`PACAGE ${group.pacage}`}
@@ -314,6 +316,8 @@ export default function PacagesGrouping({
           summary={[plural(list.length, 'parcelle'), `${formatSurface(list)} ha`].join(' · ')}
           newCount={countNew(list)}
           culturesSegments={getCulturesSegments(list)}
+          highlightParcelles={list}
+          highlightLabel={pacage ? `Parcelles rattachées au PACAGE ${pacage}` : undefined}
           headerAction={
             <RemoveAllButton
               groupName={title}
