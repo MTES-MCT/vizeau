@@ -1,136 +1,127 @@
 import { forwardRef, useMemo, useState } from 'react'
+import type { Chart as ChartJS } from 'chart.js'
 import { SegmentedControl } from '@codegouvfr/react-dsfr/SegmentedControl'
-import LabeledProgressBar from '~/ui/LabeledProgressBar'
-import EmptyPlaceholder from '~/ui/EmptyPlaceholder'
-import Doughnut from '~/ui/Charts/Doughnut'
 import DataVisualization from '@codegouvfr/react-dsfr/picto/DataVisualization'
 import { orderBy } from 'lodash-es'
-import { getCultureCategoryColor } from '~/functions/cultures_group'
-import type { AacJson } from '#types/aac'
 
-type SurfaceAgricole =
-  | AacJson['surface_agricole_utile']
-  | AacJson['surface_agricole_ppe']
-  | AacJson['surface_agricole_ppr']
+import EmptyPlaceholder from '~/ui/EmptyPlaceholder'
+import ChartFrame from '~/ui/Charts/ChartFrame'
+import { getCultureColorByLabel } from '~/functions/cultures_group'
+import { formatHectares } from '~/functions/surface'
+import AacRepartitionDoughnutTable, { type RepartitionItem } from './aac-repartition-doughnut-table'
+import type { AacJson } from '#types/aac'
 
 export type AacCulturesRepartitionProps = Pick<
   AacJson,
   'surface_agricole_ppe' | 'surface_agricole_ppr' | 'surface_agricole_utile'
->
+> & {
+  framed?: boolean
+  onExport?: () => void
+}
 
 type SurfaceAgricoleTab = 'total' | 'ppe' | 'ppr'
 
-export default forwardRef<
-  import('chart.js').Chart<'doughnut'> | undefined,
-  AacCulturesRepartitionProps
->(function AacCulturesRepartition(
-  {
-    surface_agricole_ppe,
-    surface_agricole_ppr,
-    surface_agricole_utile,
-  }: AacCulturesRepartitionProps,
-  ref
-) {
-  const [selectedTab, setSelectedTab] = useState<SurfaceAgricoleTab>('total')
+const TAB_TEXTS: Record<
+  SurfaceAgricoleTab,
+  { segment: string; titleSuffix: string; subtitle: string; caption: string }
+> = {
+  total: {
+    segment: 'SAU totale',
+    titleSuffix: 'de la SAU',
+    subtitle: 'Répartition de la SAU totale par type de culture (hectares)',
+    caption: "SAU de l'AAC",
+  },
+  ppe: {
+    segment: 'SAU en PPE',
+    titleSuffix: 'de la SAU en PPE',
+    subtitle: 'Répartition de la SAU en PPE par type de culture (hectares)',
+    caption: 'SAU en PPE',
+  },
+  ppr: {
+    segment: 'SAU en PPR',
+    titleSuffix: 'de la SAU en PPR',
+    subtitle: 'Répartition de la SAU en PPR par type de culture (hectares)',
+    caption: 'SAU en PPR',
+  },
+}
 
-  const cultureItems = useMemo(() => {
-    let source: SurfaceAgricole
+export default forwardRef<ChartJS<'doughnut'> | undefined, AacCulturesRepartitionProps>(
+  function AacCulturesRepartition(
+    {
+      surface_agricole_ppe,
+      surface_agricole_ppr,
+      surface_agricole_utile,
+      framed = true,
+      onExport,
+    }: AacCulturesRepartitionProps,
+    ref
+  ) {
+    const [selectedTab, setSelectedTab] = useState<SurfaceAgricoleTab>('total')
 
-    switch (selectedTab) {
-      case 'ppe':
-        source = surface_agricole_ppe
-        break
-      case 'ppr':
-        source = surface_agricole_ppr
-        break
-      case 'total':
-      default:
-        source = surface_agricole_utile
-    }
+    const items = useMemo((): RepartitionItem[] => {
+      const sources = {
+        total: surface_agricole_utile,
+        ppe: surface_agricole_ppe,
+        ppr: surface_agricole_ppr,
+      }
+      const source = sources[selectedTab]
+      if (!source) return []
 
-    if (!source) {
-      return []
-    }
+      const cultures = Object.entries(source).flatMap(([label, entry]) =>
+        entry && entry.surface !== null && entry.SAU !== null
+          ? [{ id: label, label, surface: entry.surface, color: getCultureColorByLabel(label) }]
+          : []
+      )
+      return orderBy(cultures, 'surface', 'desc')
+    }, [selectedTab, surface_agricole_ppe, surface_agricole_ppr, surface_agricole_utile])
 
-    const filteredSource = Object.entries(source).filter(
-      (entry): entry is [string, { nb_parcelles: number; surface: number; SAU: number | null }] =>
-        entry[1] !== null && entry[1].surface !== null && entry[1].SAU !== null
-    )
+    const total = items.reduce((sum, item) => sum + item.surface, 0)
+    const texts = TAB_TEXTS[selectedTab]
 
-    const totalSAU = filteredSource.reduce((acc, [, entry]) => acc + entry.surface, 0)
-
-    return orderBy(
-      filteredSource.map(([name, entry]) => {
-        const color = getCultureCategoryColor(name)
-        return {
-          label: name,
-          data: totalSAU > 0 ? Number(((entry.surface / totalSAU) * 100).toFixed(1)) : 0,
-          tooltipValue: entry.surface,
-          backgroundColor: color,
-          progressColor: color,
-        }
-      }),
-      'data',
-      'desc'
-    )
-  }, [selectedTab, surface_agricole_ppe, surface_agricole_ppr, surface_agricole_utile])
-
-  return (
-    <div className="flex flex-col gap-4">
-      <SegmentedControl
-        hideLegend
-        segments={[
-          {
-            label: 'SAU totale',
-            nativeInputProps: {
-              checked: selectedTab === 'total',
-              onChange: () => setSelectedTab('total'),
-            },
-          },
-          {
-            label: 'SAU en PPE',
-            nativeInputProps: {
-              checked: selectedTab === 'ppe',
-              onChange: () => setSelectedTab('ppe'),
-            },
-          },
-          {
-            label: 'SAU en PPR',
-            nativeInputProps: {
-              checked: selectedTab === 'ppr',
-              onChange: () => setSelectedTab('ppr'),
-            },
-          },
-        ]}
+    const repartition = (
+      <AacRepartitionDoughnutTable
+        ref={ref}
+        items={items}
+        total={total}
+        labelColumn="Types de cultures"
+        otherLabel={(count) => `Autres types (${count})`}
+        countLabel={(count) => `${count} type${count > 1 ? 's' : ''} de cultures`}
+        centerLabel={{ value: `${formatHectares(total)} ha`, caption: texts.caption }}
       />
+    )
 
-      {cultureItems.length > 0 ? (
-        <div className="flex w-full flex-wrap items-center gap-2">
-          <div className="min-w-0 sm:min-w-[300px] flex-1">
-            {cultureItems.map((item) => (
-              <div key={item.label} className="w-full">
-                <LabeledProgressBar
-                  label={item.label}
-                  size="sm"
-                  progressBarValues={{
-                    value: item.data,
-                    total: 100,
-                    progressColor: item.progressColor,
-                  }}
-                />
-              </div>
-            ))}
-          </div>
-          <div className="min-h-[200px] h-full min-w-0 sm:min-w-[300px] flex-[1_1_250px] flex justify-center items-center">
-            <Doughnut ref={ref} chartItems={cultureItems} unit="hectares" hideLegend />
-          </div>
-        </div>
-      ) : (
-        <EmptyPlaceholder
-          label="Aucune donnée renseignée pour cette surface agricole."
-          pictogram={DataVisualization}
+    return (
+      <div className="flex flex-col gap-4">
+        <SegmentedControl
+          hideLegend
+          segments={(Object.keys(TAB_TEXTS) as SurfaceAgricoleTab[]).map((tab) => ({
+            label: TAB_TEXTS[tab].segment,
+            nativeInputProps: {
+              checked: selectedTab === tab,
+              onChange: () => setSelectedTab(tab),
+            },
+          }))}
         />
-      )}
-    </div>
-  )
-})
+
+        {items.length === 0 ? (
+          <EmptyPlaceholder
+            label="Aucune donnée renseignée pour cette surface agricole."
+            pictogram={DataVisualization}
+          />
+        ) : framed ? (
+          <ChartFrame
+            title={`${items[0].label} : ${Math.round((items[0].surface / total) * 100)} % ${texts.titleSuffix}`}
+            subtitle={texts.subtitle}
+            source="Source : RPG 2024"
+            onExport={onExport}
+            exportLabel="Télécharger le graphique"
+          >
+            {repartition}
+          </ChartFrame>
+        ) : (
+          repartition
+        )}
+      </div>
+    )
+  }
+)

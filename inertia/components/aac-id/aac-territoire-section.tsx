@@ -69,12 +69,14 @@ export default function AacTerritoireSection({
         title="Communes concernées"
         iconId="fr-icon-government-line"
         priority="secondary"
-        handleAction={handleExportGraph}
-        actionIcon="fr-icon-download-line"
-        actionLabel="Exporter le graphique"
         hasBorder
       >
-        <AacCommunesRepartition communes={communes} ref={chartRef} />
+        <AacCommunesRepartition
+          communes={communes}
+          surface={surface}
+          ref={chartRef}
+          onExport={handleExportGraph}
+        />
       </SmallSection>
     </SectionCard>
   )
