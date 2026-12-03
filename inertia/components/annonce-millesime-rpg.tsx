@@ -34,11 +34,13 @@ function AnnonceMillesimeRpgModal({ millesime }: { millesime: string }) {
   // Le DSFR ignore isOpenedByDefault après son démarrage, et open() échoue tant qu'il n'est pas prêt
   useEffect(() => {
     let frame = 0
+    let attempts = 0
     const tryOpen = () => {
       try {
         annonceModal.open()
       } catch {
-        frame = requestAnimationFrame(tryOpen)
+        // Environ 3 s : au-delà, le DSFR ne se chargera pas
+        if (++attempts < 180) frame = requestAnimationFrame(tryOpen)
       }
     }
     tryOpen()
