@@ -17,6 +17,7 @@ import AacCaptages from '~/components/aac-id/aac-captages'
 import AacActionCard from '~/components/aac-id/aac-action-card'
 import SignalErrorContact from '~/components/signal-error-contact'
 import type { AacJson } from '#types/aac'
+import Divider from '~/ui/Divider'
 
 export type AacShowProps = {
   aac: AacJson
@@ -92,6 +93,7 @@ export default function AacShow({ aac, isTerritoire, pmtilesUrl }: AacShowProps)
           </aside>
 
           <Tabs
+            className="fr-tabs--compact"
             selectedTabId={selectedTabId}
             onTabChange={setSelectedTabId}
             tabs={[
@@ -112,9 +114,11 @@ export default function AacShow({ aac, isTerritoire, pmtilesUrl }: AacShowProps)
             )}
 
             {selectedTabId === 'assolement' && (
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-7">
                 <AacTerritoireSection {...aac} />
+                <Divider />
                 <AacAgricultureSection {...aac} />
+                <Divider />
                 <AacCommunesSection communes={aac.communes} surface={aac.surface} />
               </div>
             )}

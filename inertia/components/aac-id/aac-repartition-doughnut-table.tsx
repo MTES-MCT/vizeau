@@ -11,26 +11,26 @@ const TOP_COUNT = 9
 // Gris des éléments regroupés : couleur fixe, comme celles des segments, qui ne suit pas le mode sombre
 export const OTHER_COLOR = fr.colors.getHex({ isDark: false }).options.grey._900_175.default
 const OTHER_ROW_ID = '__autres'
+const UNLISTED_ROW_ID = '__non_detailles'
 
 export type RepartitionItem = {
   id: string
   label: string
   surface: number
   color: string
-  // Cellules des colonnes supplémentaires, par clé de colonne
   cells?: Record<string, ReactNode>
 }
 
 export type AacRepartitionDoughnutTableProps = {
   items: RepartitionItem[]
-  // Total sur lequel les parts sont calculées
   total: number
   labelColumn: string
   extraColumns?: DataTableColumn[]
-  // Libellé de la ligne qui regroupe les éléments au-delà des 9 premiers
   otherLabel: (count: number) => string
   countLabel: (count: number) => string
   centerLabel: { value: string; caption: string }
+  // Éléments comptés dans le total mais absents de `items` : regroupés avec les « Autres »
+  unlisted?: { count: number; surface: number; label: string }
   search?: {
     placeholder: string
     // `query` est en minuscules
@@ -45,18 +45,35 @@ function formatPart(value: number): string {
 
 export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnutTableProps>(
   function AacRepartitionDoughnutTable(
-    { items, total, labelColumn, extraColumns = [], otherLabel, countLabel, centerLabel, search },
+    {
+      items,
+      total,
+      labelColumn,
+      extraColumns = [],
+      otherLabel,
+      countLabel,
+      centerLabel,
+      unlisted,
+      search,
+    },
     ref
   ) {
     const [detailed, setDetailed] = useState(false)
     const [query, setQuery] = useState('')
     const [activeIndex, setActiveIndex] = useState<number | null>(null)
+    const [hoveredRowId, setHoveredRowId] = useState<string | null>(null)
 
     const top = items.slice(0, TOP_COUNT)
     const rest = items.slice(TOP_COUNT)
-    const restSurface = rest.reduce((sum, item) => sum + item.surface, 0)
+    const otherCount = rest.length + (unlisted?.count ?? 0)
+    const otherSurface =
+      rest.reduce((sum, item) => sum + item.surface, 0) + (unlisted?.surface ?? 0)
+    const otherIndex = top.length
+    const otherRowLabel = otherLabel(otherCount)
     const part = (surface: number) => (total > 0 ? (surface / total) * 100 : 0)
 
+    // Mémoïsé (top et les « Autres » dérivent de items et unlisted) : l'anneau se redessine
+    // dès que ses données changent de référence
     const chartItems = useMemo(
       () => [
         ...top.map((item) => ({
@@ -64,18 +81,19 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
           data: item.surface,
           backgroundColor: item.color,
         })),
-        ...(rest.length > 0
-          ? [{ label: otherLabel(rest.length), data: restSurface, backgroundColor: OTHER_COLOR }]
+        ...(otherCount > 0
+          ? [{ label: otherRowLabel, data: otherSurface, backgroundColor: OTHER_COLOR }]
           : []),
       ],
-      [items]
+      [items, unlisted, otherRowLabel]
     )
 
     // Segment de l'anneau de chaque ligne : les éléments regroupés renvoient au segment « Autres »
     const segmentIndexByRowId = new Map<string, number>([
       ...top.map((item, index): [string, number] => [item.id, index]),
-      ...rest.map((item): [string, number] => [item.id, TOP_COUNT]),
-      [OTHER_ROW_ID, TOP_COUNT],
+      ...rest.map((item): [string, number] => [item.id, otherIndex]),
+      [OTHER_ROW_ID, otherIndex],
+      [UNLISTED_ROW_ID, otherIndex],
     ])
 
     const toRow = (item: RepartitionItem, color: string): DataTableRow => ({
@@ -90,33 +108,35 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
       },
     })
 
+    const groupRow = (id: string, label: string, surface: number): DataTableRow => ({
+      id,
+      color: OTHER_COLOR,
+      emphasis: true,
+      cells: { label, surface: formatHectares(surface), part: formatPart(part(surface)) },
+    })
+
     const normalizedQuery = query.trim().toLowerCase()
-    const rows: DataTableRow[] =
-      detailed || normalizedQuery !== ''
-        ? items
+    const expanded = detailed || normalizedQuery !== ''
+    const rows: DataTableRow[] = expanded
+      ? [
+          ...items
             .filter(
               (item) => normalizedQuery === '' || !search || search.matches(item, normalizedQuery)
             )
             .map((item) =>
-              toRow(item, segmentIndexByRowId.get(item.id) === TOP_COUNT ? OTHER_COLOR : item.color)
-            )
-        : [
-            ...top.map((item) => toRow(item, item.color)),
-            ...(rest.length > 0
-              ? [
-                  {
-                    id: OTHER_ROW_ID,
-                    color: OTHER_COLOR,
-                    emphasis: true,
-                    cells: {
-                      label: otherLabel(rest.length),
-                      surface: formatHectares(restSurface),
-                      part: formatPart(part(restSurface)),
-                    },
-                  },
-                ]
-              : []),
-          ]
+              toRow(
+                item,
+                segmentIndexByRowId.get(item.id) === otherIndex ? OTHER_COLOR : item.color
+              )
+            ),
+          ...(unlisted && unlisted.count > 0 && normalizedQuery === ''
+            ? [groupRow(UNLISTED_ROW_ID, unlisted.label, unlisted.surface)]
+            : []),
+        ]
+      : [
+          ...top.map((item) => toRow(item, item.color)),
+          ...(otherCount > 0 ? [groupRow(OTHER_ROW_ID, otherRowLabel, otherSurface)] : []),
+        ]
 
     const columns: DataTableColumn[] = [
       { key: 'label', label: labelColumn, sortable: true },
@@ -125,13 +145,15 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
       { key: 'part', label: 'Part', align: 'right', width: '100px', sortable: true },
     ]
 
+    // La ligne survolée prime : en mode détaillé, plusieurs lignes partagent le segment « Autres »
     const activeRowId =
-      activeIndex === null
+      hoveredRowId ??
+      (activeIndex === null
         ? null
-        : (top[activeIndex]?.id ?? (rest.length > 0 ? OTHER_ROW_ID : null))
+        : (top[activeIndex]?.id ?? (otherCount > 0 && !expanded ? OTHER_ROW_ID : null)))
 
     return (
-      <div className="flex flex-wrap gap-6 items-start">
+      <div className="flex flex-wrap gap-10 items-center">
         <div className="shrink-0 mx-auto" style={{ width: 220, height: 220 }}>
           <Doughnut
             ref={ref}
@@ -142,10 +164,13 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
             formatValue={formatHectares}
             centerLabel={centerLabel}
             activeIndex={activeIndex}
-            onHoverIndex={setActiveIndex}
+            onHoverIndex={(index) => {
+              setHoveredRowId(null)
+              setActiveIndex(index)
+            }}
           />
         </div>
-        <div className="flex flex-col gap-2 flex-1 min-w-0" style={{ flexBasis: 280 }}>
+        <div className="flex flex-col gap-5 flex-1 min-w-0" style={{ flexBasis: 280 }}>
           {search && (
             <input
               className="fr-input"
@@ -156,41 +181,44 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
               onChange={(event) => setQuery(event.target.value)}
             />
           )}
-          <div className="flex justify-between items-center gap-2">
-            <span
-              className="fr-text--sm fr-mb-0"
-              style={{ color: fr.colors.decisions.text.mention.grey.default }}
-            >
-              {countLabel(items.length)}
-            </span>
-            {rest.length > 0 && normalizedQuery === '' && (
-              <Button
-                priority="tertiary no outline"
-                size="small"
-                onClick={() => setDetailed(!detailed)}
+          <div className="flex flex-col gap-1">
+            <div className="flex justify-between items-center gap-2">
+              <span
+                className="fr-text--xs fr-mb-0"
+                style={{ color: fr.colors.decisions.text.mention.grey.default }}
               >
-                {detailed ? 'Masquer le détail' : 'Afficher le détail'}
-              </Button>
+                {countLabel(items.length + (unlisted?.count ?? 0))}
+              </span>
+              {otherCount > 0 && normalizedQuery === '' && (
+                <Button
+                  priority="tertiary no outline"
+                  size="small"
+                  onClick={() => setDetailed(!detailed)}
+                >
+                  {detailed ? 'Masquer le détail' : 'Afficher le détail'}
+                </Button>
+              )}
+            </div>
+            {rows.length > 0 ? (
+              <DataTable
+                columns={columns}
+                rows={rows}
+                caption={`${labelColumn} : surface et part`}
+                activeRowId={activeRowId}
+                onRowHover={(id) => {
+                  setHoveredRowId(id)
+                  setActiveIndex(id === null ? null : (segmentIndexByRowId.get(id) ?? null))
+                }}
+              />
+            ) : (
+              <p
+                className="fr-text--sm fr-mb-0"
+                style={{ color: fr.colors.decisions.text.mention.grey.default }}
+              >
+                Aucun résultat ne correspond à la recherche.
+              </p>
             )}
           </div>
-          {rows.length > 0 ? (
-            <DataTable
-              columns={columns}
-              rows={rows}
-              caption={`${labelColumn} : surface et part`}
-              activeRowId={activeRowId}
-              onRowHover={(id) =>
-                setActiveIndex(id === null ? null : (segmentIndexByRowId.get(id) ?? null))
-              }
-            />
-          ) : (
-            <p
-              className="fr-text--sm fr-mb-0"
-              style={{ color: fr.colors.decisions.text.mention.grey.default }}
-            >
-              Aucun résultat ne correspond à la recherche.
-            </p>
-          )}
         </div>
       </div>
     )

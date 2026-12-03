@@ -3,45 +3,43 @@ import { fr } from '@codegouvfr/react-dsfr'
 import Tooltip from '@codegouvfr/react-dsfr/Tooltip'
 
 export type ChartFrameProps = {
-  // Le constat que montre le graphique (ex. « Estives et landes : 60 % de la SAU »)
   title: ReactNode
-  // Ce qui est mesuré, avec l'unité
   subtitle?: ReactNode
-  // Source des données, affichée sous le graphique
   source?: ReactNode
-  // Affiche un bouton de téléchargement en haut à droite
   onExport?: () => void
-  // Libellé du bouton de téléchargement, en info-bulle et pour les lecteurs d'écran
   exportLabel?: string
+  bordered?: boolean
   children: ReactNode
 }
 
-/**
- * Cadre commun aux graphiques : constat en titre, mesure et unité en sous-titre, source en pied.
- */
 export default function ChartFrame({
   title,
   subtitle,
   source,
   onExport,
   exportLabel = 'Télécharger',
+  bordered = true,
   children,
 }: ChartFrameProps) {
   const greyText = fr.colors.decisions.text.mention.grey.default
 
   return (
     <div
-      className="fr-p-5v flex flex-col"
-      style={{
-        backgroundColor: fr.colors.decisions.background.default.grey.default,
-        border: `1px solid ${fr.colors.decisions.border.default.grey.default}`,
-      }}
+      className={`flex flex-col${bordered ? ' fr-p-5v' : ''}`}
+      style={
+        bordered
+          ? {
+              backgroundColor: fr.colors.decisions.background.default.grey.default,
+              border: `1px solid ${fr.colors.decisions.border.default.grey.default}`,
+            }
+          : undefined
+      }
     >
       <div className="flex justify-between items-start gap-2 fr-mb-2w">
         <div className="flex flex-col">
-          <h5 className="fr-mb-0" style={{ fontSize: '18px', lineHeight: '26px' }}>
+          <h4 className="fr-mb-0" style={{ fontSize: '18px', lineHeight: '26px' }}>
             {title}
-          </h5>
+          </h4>
           {subtitle && (
             <p
               className="fr-mb-0"

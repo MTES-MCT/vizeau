@@ -75,3 +75,8 @@ body {
     padding-right: 8rem !important;
   }
 }
+
+/* Onglets DSFR au panneau moins espacé (2rem par défaut à partir de "md") */
+.fr-tabs--compact .fr-tabs__panel {
+  padding: 1.3rem;
+}

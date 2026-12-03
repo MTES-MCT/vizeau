@@ -1,15 +1,14 @@
 import { useRef } from 'react'
 import type { Chart as ChartJS } from 'chart.js'
 
-import SectionCard from '~/ui/SectionCard'
 import { useExportGraph } from '~/hooks/use_export_graph'
+import SectionCard from '~/ui/SectionCard'
 import AacCommunesRepartition, {
   type AacCommunesRepartitionProps,
 } from './aac-communes-repartition'
 
 export type AacCommunesSectionProps = Pick<AacCommunesRepartitionProps, 'communes' | 'surface'>
 
-/** Communes concernées par l'AAC, en fin d'onglet des données d'assolement. */
 export default function AacCommunesSection({ communes, surface }: AacCommunesSectionProps) {
   const chartRef = useRef<ChartJS<'doughnut'> | undefined>(undefined)
   const handleExportGraph = useExportGraph(chartRef, 'repartition-communes.png', {
@@ -17,13 +16,16 @@ export default function AacCommunesSection({ communes, surface }: AacCommunesSec
   })
 
   return (
-    <SectionCard title="Communes concernées">
-      <AacCommunesRepartition
-        communes={communes}
-        surface={surface}
-        ref={chartRef}
-        onExport={handleExportGraph}
-      />
+    <SectionCard
+      title="Communes concernées"
+      titleAs="h3"
+      description="Toutes les communes sont détaillées dans le tableau. Les 9 plus étendues ont une couleur dans le graphique, les autres sont regroupées en gris."
+      actionIcon="fr-icon-download-line"
+      handleAction={handleExportGraph}
+      actionLabel="Exporter"
+      bordered={false}
+    >
+      <AacCommunesRepartition communes={communes} surface={surface} ref={chartRef} />
     </SectionCard>
   )
 }
