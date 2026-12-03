@@ -5,7 +5,6 @@ import { usePage } from '@inertiajs/react'
 
 const STORAGE_KEY = 'vizeau:annonce-millesime-rpg-vue'
 
-// Au-delà, le millésime n'est plus une nouveauté. À repousser en même temps que RPG_DEFAULT_MILLESIME
 const FIN_ANNONCE = new Date('2027-03-01')
 
 const annonceModal = createModal({
@@ -13,7 +12,6 @@ const annonceModal = createModal({
   isOpenedByDefault: false,
 })
 
-// localStorage peut être indisponible (navigation privée, stockage bloqué) : on n'annonce rien
 function hasSeenAnnonce(millesime: string): boolean {
   try {
     return localStorage.getItem(STORAGE_KEY) === millesime
@@ -33,8 +31,7 @@ function AnnonceMillesimeRpgModal({ millesime }: { millesime: string }) {
     onConceal: () => markAnnonceSeen(millesime),
   })
 
-  // Montée après le chargement, la modale n'est pas ouverte par isOpenedByDefault : le DSFR ne lit
-  // cet attribut qu'à son démarrage. open() échoue tant qu'il ne l'a pas prise en charge
+  // Le DSFR ignore isOpenedByDefault après son démarrage, et open() échoue tant qu'il n'est pas prêt
   useEffect(() => {
     let frame = 0
     const tryOpen = () => {
@@ -66,15 +63,10 @@ function AnnonceMillesimeRpgModal({ millesime }: { millesime: string }) {
   )
 }
 
-/**
- * Annonce le changement de millésime du RPG affiché par défaut, une seule fois par navigateur
- * et jusqu'à FIN_ANNONCE.
- */
 export default function AnnonceMillesimeRpg() {
   const { rpgDefaultMillesime } = usePage().props
   const [show, setShow] = useState(false)
 
-  // Lu après le montage : le serveur (SSR) n'a pas accès au localStorage
   useEffect(() => {
     setShow(new Date() < FIN_ANNONCE && !hasSeenAnnonce(rpgDefaultMillesime))
   }, [rpgDefaultMillesime])
