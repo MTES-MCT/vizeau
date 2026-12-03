@@ -10,7 +10,7 @@ import {
 import { ScaleControl } from 'maplibre-gl'
 import type { LngLatBounds, Map as MaplibreMap, MapLayerMouseEvent } from 'maplibre-gl'
 import { usePage } from '@inertiajs/react'
-import { getCentroid, zoomOnBbox, zoomOnPoint } from '~/functions/map'
+import { FRANCE_METROPOLITAINE_BOUNDS, getCentroid, zoomOnBbox, zoomOnPoint } from '~/functions/map'
 import type { AacEmprise, Bbox, InitialMapView } from '~/functions/map_focus'
 import { getCulturesInViewport, type MapDesiredState } from '~/functions/map_reconciler'
 import { GROUPES_CULTURAUX } from '~/functions/cultures_group'
@@ -186,12 +186,8 @@ const ParcellesSelectionMapContent = forwardRef<
   const { mapContainerRef, mapRef, map } = useMap(
     {
       style: BASE_MAPS[baseMap].style,
-      ...(initialView?.bbox
-        ? {
-            bounds: initialView.bbox,
-            fitBoundsOptions: { padding: BOUNDS_PADDING },
-          }
-        : { center: [2.24, 46.54], zoom: 5 }),
+      bounds: initialView?.bbox ?? FRANCE_METROPOLITAINE_BOUNDS,
+      fitBoundsOptions: { padding: BOUNDS_PADDING },
       maxZoom: 17.5,
       trackResize: true,
       attributionControl: { compact: true },

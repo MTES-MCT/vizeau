@@ -31,7 +31,13 @@ import photo from '~/components/map/styles/photo.json'
 import planIGN from '~/components/map/styles/plan-ign.json'
 import vector from '~/components/map/styles/vector.json'
 
-import { getRpgIdsFromParcellesForYear, zoomOnBbox, zoomOnPoint } from '~/functions/map'
+import {
+  FRANCE_METROPOLITAINE_BOUNDS,
+  FRANCE_METROPOLITAINE_PADDING,
+  getRpgIdsFromParcellesForYear,
+  zoomOnBbox,
+  zoomOnPoint,
+} from '~/functions/map'
 import { useMap } from '~/hooks/use_map'
 import MapErrorBoundary from './map-error-boundary'
 import Loader from '~/ui/Loader'
@@ -436,8 +442,8 @@ const VisualisationMapContent = forwardRef<VisualisationMapRef, VisualisationMap
     const { mapContainerRef, mapRef, map } = useMap(
       {
         style: stylesMap[style],
-        center: [2.24, 46.54],
-        zoom: 5,
+        bounds: FRANCE_METROPOLITAINE_BOUNDS,
+        fitBoundsOptions: { padding: FRANCE_METROPOLITAINE_PADDING },
         maxZoom: 17.5,
         trackResize: true,
         attributionControl: { compact: true },

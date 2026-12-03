@@ -1,6 +1,16 @@
 import type { Geometry } from 'geojson'
 import type { Data } from '@generated/data'
-import type { LngLatLike, Map as MaplibreMap } from 'maplibre-gl'
+import type { LngLatBoundsLike, LngLatLike, Map as MaplibreMap } from 'maplibre-gl'
+
+/*
+ * Vue initiale des cartes : la France métropolitaine, Corse comprise. Le fond vectoriel DINUM ne
+ * contient rien au-delà des tuiles qui touchent la France : un zoom fixe laisse donc des zones vides
+ * sur les grands écrans, alors qu'une emprise laisse MapLibre choisir le zoom selon la taille de la carte.
+ */
+export const FRANCE_METROPOLITAINE_BOUNDS: LngLatBoundsLike = [-5.2, 41.3, 9.6, 51.1]
+
+/** Marge autour de l'emprise, pour que les côtes ne passent pas sous les contrôles de la carte. */
+export const FRANCE_METROPOLITAINE_PADDING = 40
 
 function getRingCentroid(ring: number[][]): { x: number; y: number; area: number } | undefined {
   if (ring.length < 3) return undefined
