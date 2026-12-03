@@ -1,10 +1,11 @@
-import { ReactNode, Ref, useMemo, useState } from 'react'
+import { Ref, useMemo, useState } from 'react'
 
 import ParcellesSelectionMap, {
   AacEmprise,
   ParcellesMapLayers,
   ParcellesSelectionMapHandle,
   SelectedParcelle,
+  TargetedGroup,
 } from '~/components/map/parcelles-selection-map'
 import type { BaseMapId } from '~/components/map/styles/base_maps'
 import {
@@ -29,10 +30,10 @@ export type WorkspaceMapProps = {
   layers: ParcellesMapLayers
   baseMap?: BaseMapId
   onBaseMapChange?: (baseMap: BaseMapId) => void
-  /** Parcelle entourée d'un halo, celle à l'origine de l'encart. */
+  /** Parcelle entourée d'un halo, celle dont la fiche est ouverte. */
   markedParcelleId?: string | null
-  /** Encart posé en bas de la carte, près du geste qui l'a fait apparaître. */
-  overlay?: ReactNode
+  /** Groupe de parcelles ciblé depuis un tiroir de la sélection. */
+  targetedGroup?: TargetedGroup | null
 }
 
 export default function WorkspaceMap({
@@ -42,7 +43,6 @@ export default function WorkspaceMap({
   onMillesimeChange,
   aacs,
   focus,
-  overlay,
   ...mapProps
 }: WorkspaceMapProps) {
   // Calculée au montage seulement : la carte ne lit sa vue initiale qu'à sa création
@@ -73,13 +73,6 @@ export default function WorkspaceMap({
         initialView={initialView}
         highlightedAacCodes={highlightedAacCodes}
       />
-      {/* Toujours rendue pour que les lecteurs d'écran annoncent l'encart à son apparition */}
-      <div
-        aria-live="polite"
-        className="absolute inset-x-0 bottom-8 z-10 flex justify-center px-4 pointer-events-none"
-      >
-        {overlay && <div className="pointer-events-auto w-full max-w-md">{overlay}</div>}
-      </div>
     </div>
   )
 }

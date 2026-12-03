@@ -18,8 +18,19 @@ type WorkspacePanel = {
 function PanelBody({ toolbar, content }: Pick<WorkspacePanel, 'toolbar' | 'content'>) {
   return (
     <>
-      {toolbar && <div className="shrink-0 fr-px-2w fr-pt-2w">{toolbar}</div>}
-      <div className="flex-1 min-h-0 overflow-auto fr-p-2w">{content}</div>
+      {/* Séparée du contenu qui défile dessous, pour ne pas se confondre avec lui */}
+      {toolbar && (
+        <div
+          className="shrink-0 fr-px-2w fr-py-2w"
+          style={{ borderBottom: `1px solid ${fr.colors.decisions.border.default.grey.default}` }}
+        >
+          {toolbar}
+        </div>
+      )}
+      {/* Place de la barre de défilement réservée : le contenu ne bouge pas quand elle apparaît */}
+      <div className="flex-1 min-h-0 overflow-auto [scrollbar-gutter:stable] fr-p-2w">
+        {content}
+      </div>
     </>
   )
 }

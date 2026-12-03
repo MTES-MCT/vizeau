@@ -174,18 +174,17 @@ test.group('RpgPacageService', (group) => {
     const service = createService()
 
     const inside = await service.getEmprisePacages('user', 2024, [5.0, 45.0, 5.1, 45.1])
-    // L'emprise déborde de la zone : la parcelle hors zone n'en fait pas partie
+    // L'emprise déborde de la zone : la parcelle hors zone est listée à part
     const across = await service.getEmprisePacages('user', 2024, [5.0, 45.0, 7.2, 47.2])
     const outside = await service.getEmprisePacages('user', 2024, [6.9, 46.9, 7.2, 47.2])
 
-    assert.deepEqual(inside, {
-      pacages: [
-        { pacage: '057000001', rpgIds: ['1001', '1002'] },
-        { pacage: '057000002', rpgIds: ['1004'] },
-      ],
-    })
-    assert.deepEqual(across, inside)
-    assert.deepEqual(outside, { pacages: [] })
+    const pacages = [
+      { pacage: '057000001', rpgIds: ['1001', '1002'] },
+      { pacage: '057000002', rpgIds: ['1004'] },
+    ]
+    assert.deepEqual(inside, { pacages, horsZone: [] })
+    assert.deepEqual(across, { pacages, horsZone: ['1003', '1005'] })
+    assert.deepEqual(outside, { pacages: [], horsZone: 'all' })
   })
 
   test('gives the PACAGE of the saved parcelles of an exploitation', async ({ assert }) => {

@@ -1,8 +1,8 @@
+import { fr } from '@codegouvfr/react-dsfr'
 import Button from '@codegouvfr/react-dsfr/Button'
 import { useState } from 'react'
 
 import { formatHectares } from '~/components/parcelle/parcelles-workspace/selection'
-import LabeledProgressBar from '~/ui/LabeledProgressBar'
 import StackedProgressBar, { type StackedProgressBarSegment } from '~/ui/StackedProgressBar'
 
 type CulturesRepartitionProps = {
@@ -38,21 +38,37 @@ export default function CulturesRepartition({ segments, size = 'md' }: CulturesR
       </div>
 
       {isOpen && (
-        <div className="fr-py-2v flex flex-col gap-2">
+        // Nom et surface sur une ligne, barre dessous sur toute la largeur : les noms de culture
+        // longs ne se tassent plus dans un tiers de colonne
+        <ul
+          className="flex flex-col gap-2 fr-pt-2v fr-mb-0"
+          style={{ listStyle: 'none', padding: 0 }}
+        >
           {segments.map((culture) => (
-            <LabeledProgressBar
-              key={culture.label}
-              label={culture.label}
-              size="sm"
-              progressBarValues={{
-                value: culture.value,
-                total,
-                valueLabel: `${formatHectares(culture.value)} ha`,
-                progressColor: culture.color,
-              }}
-            />
+            <li key={culture.label} className="flex flex-col gap-1 fr-pb-0">
+              <span className="flex items-baseline justify-between gap-2">
+                <span className="fr-text--xs fr-text--bold fr-mb-0">{culture.label}</span>
+                <span className="fr-text--xs fr-mb-0 shrink-0">
+                  {formatHectares(culture.value)} ha
+                </span>
+              </span>
+              <span
+                className="block h-1 rounded-full overflow-hidden"
+                // Fond contrasté : la piste reste visible sur le fond gris des tiroirs ouverts
+                style={{ backgroundColor: fr.colors.decisions.background.contrast.grey.default }}
+                aria-hidden="true"
+              >
+                <span
+                  className="block h-full rounded-full"
+                  style={{
+                    width: `${total > 0 ? (culture.value / total) * 100 : 0}%`,
+                    backgroundColor: culture.color,
+                  }}
+                />
+              </span>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   )

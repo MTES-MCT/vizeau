@@ -31,6 +31,9 @@ export const PARCELLES_BIO_OUTLINE_LAYER_ID = 'parcelles-agricoles-bio-outline'
 /** Halo pulsant puis contour de la parcelle mise en avant, filtrés sur son identifiant. */
 export const PARCELLES_FOCUS_GLOW_LAYER_ID = 'parcelles-agricoles-focus-glow'
 export const PARCELLES_FOCUS_OUTLINE_LAYER_ID = 'parcelles-agricoles-focus-outline'
+/** Halo fixe puis contour des parcelles d'un groupe mis en avant, filtrés sur leurs identifiants. */
+export const PARCELLES_GROUP_GLOW_LAYER_ID = 'parcelles-agricoles-group-glow'
+export const PARCELLES_GROUP_OUTLINE_LAYER_ID = 'parcelles-agricoles-group-outline'
 /** Couche transparente et jamais filtrée, pour lister les cultures présentes dans la zone visible. */
 export const PARCELLES_PROBE_LAYER_ID = 'parcelles-agricoles-probe'
 
@@ -86,6 +89,14 @@ export const isBioLayerId = (layerId: string) =>
 export const isFocusLayerId = (layerId: string) =>
   layerId === PARCELLES_FOCUS_GLOW_LAYER_ID || layerId === PARCELLES_FOCUS_OUTLINE_LAYER_ID
 
+export const isGroupLayerId = (layerId: string) =>
+  layerId === PARCELLES_GROUP_GLOW_LAYER_ID || layerId === PARCELLES_GROUP_OUTLINE_LAYER_ID
+
+/** Filtre des couches de mise en avant d'un groupe : les parcelles dont l'identifiant est listé. */
+export const getParcelleIdsFilter = (parcelleIds: string[]): ExpressionSpecification =>
+  // Les identifiants des tuiles sont numériques, ceux de l'application des chaînes
+  ['in', ['to-string', ['id']], ['literal', parcelleIds]]
+
 /** Filtre des couches de mise en avant : aucune parcelle sans identifiant mis en avant. */
 export const getFocusedParcelleFilter = (
   focusedParcelleId: string | null
@@ -97,8 +108,11 @@ export const getFocusedParcelleFilter = (
     : // Les identifiants des tuiles sont numériques, ceux de l'application des chaînes
       ['==', ['to-string', ['id']], focusedParcelleId]
 
-/** Halo lumineux, lisible sur toutes les couleurs de culture et sur les deux fonds de carte. */
-const focusColor = '#ffffff'
+/**
+ * Halo bleu, version éclaircie de celui qui pulse autour de la carte en mode édition
+ * (`.editing-glow`), pour ressortir sur les couleurs de culture sans jurer avec elles.
+ */
+const focusColor = '#6cb4f5'
 
 /**
  * Halo de la parcelle mise en avant à un instant de sa pulsation, `phase` allant de 0 (halo
@@ -188,6 +202,28 @@ export const getParcellesLayers = (): LayerSpecification[] => [
         ],
       ],
       'line-opacity': 0.8,
+    },
+  },
+  {
+    // Sous la parcelle mise en avant, dont le halo doit rester visible au milieu du groupe
+    'id': PARCELLES_GROUP_GLOW_LAYER_ID,
+    'type': 'line',
+    'source': PARCELLES_SOURCE_ID,
+    'source-layer': PARCELLES_SOURCE_LAYER,
+    'minzoom': PARCELLES_MIN_ZOOM,
+    'filter': getParcelleIdsFilter([]),
+    'paint': { 'line-color': focusColor, ...getFocusGlowPaint(0) },
+  },
+  {
+    'id': PARCELLES_GROUP_OUTLINE_LAYER_ID,
+    'type': 'line',
+    'source': PARCELLES_SOURCE_ID,
+    'source-layer': PARCELLES_SOURCE_LAYER,
+    'minzoom': PARCELLES_MIN_ZOOM,
+    'filter': getParcelleIdsFilter([]),
+    'paint': {
+      'line-color': focusColor,
+      'line-width': ['interpolate', ['linear'], ['zoom'], 12, 1.5, 15, 2, 18, 3],
     },
   },
   {

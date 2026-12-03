@@ -96,13 +96,22 @@ export function zoomOnPoint(map: MaplibreMap, center: LngLatLike, minZoom: numbe
   moveCamera(map, center, Math.max(map.getZoom(), minZoom))
 }
 
-/** Cadre une emprise, sans descendre sous `minZoom` s'il est fourni. */
+/** Cadre une emprise, sans descendre sous `minZoom` ni monter au-delà de `maxZoom` s'ils sont fournis. */
 export function zoomOnBbox(
   map: MaplibreMap,
   bbox: [number, number, number, number],
-  { padding, minZoom, duration }: { padding: number; minZoom?: number; duration?: number }
+  {
+    padding,
+    minZoom,
+    maxZoom,
+    duration,
+  }: { padding: number; minZoom?: number; maxZoom?: number; duration?: number }
 ) {
-  const camera = map.cameraForBounds(bbox, { padding })
+  // Un `maxZoom: undefined` écraserait celui de la carte et donnerait une caméra en `NaN`
+  const camera = map.cameraForBounds(
+    bbox,
+    maxZoom === undefined ? { padding } : { padding, maxZoom }
+  )
   if (!camera?.center) return
   const zoom = camera.zoom ?? map.getZoom()
   moveCamera(map, camera.center, minZoom === undefined ? zoom : Math.max(zoom, minZoom), duration)

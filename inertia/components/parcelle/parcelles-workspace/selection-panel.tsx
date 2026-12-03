@@ -10,21 +10,23 @@ import type { SelectedParcelle } from '~/components/map/parcelles-selection-map'
 import CulturesRepartition from '~/components/parcelle/parcelles-workspace/cultures-repartition'
 import ExploitationsGrouping from '~/components/parcelle/parcelles-workspace/exploitations-grouping'
 import ParcelleItem from '~/components/parcelle/parcelles-workspace/parcelle-item'
-import PacagesGrouping from '~/components/parcelle/parcelles-workspace/pacages-grouping'
+import PacagesGrouping, {
+  type TargetedPacage,
+} from '~/components/parcelle/parcelles-workspace/pacages-grouping'
 import ParcellesDrawer from '~/components/parcelle/parcelles-workspace/parcelles-drawer'
 import {
   formatHectares,
   getCulturesSegments,
-  normalizeSearch,
   plural,
 } from '~/components/parcelle/parcelles-workspace/selection'
 import type { ExploitationsDraft } from '~/components/parcelle/parcelles-workspace/use_exploitations_draft'
 import type { PacagesDraft } from '~/components/parcelle/parcelles-workspace/use_pacages_draft'
+import type { SelectionPacages } from '~/components/parcelle/parcelles-workspace/use_selection_pacages'
+import type { ZoneExploitations } from '~/components/parcelle/parcelles-workspace/use_zone_exploitations'
 import { getCultureByCode } from '~/functions/cultures_group'
 import { getParcelleExploitations } from '~/functions/projet_parcelles'
 import ButtonWithSelector from '~/ui/ButtonWithSelector'
 import EmptyPlaceholder from '~/ui/EmptyPlaceholder'
-import SearchWithFilters from '~/ui/SearchWithFilters'
 
 export type GroupBy = 'toutes' | 'exploitations' | 'pacage'
 
@@ -42,10 +44,19 @@ export type SelectionPanelProps = {
   removedParcelles: SelectedParcelle[]
   onParcelleClick: (parcelle: SelectedParcelle) => void
   onParcelleRestore: (parcelle: SelectedParcelle) => void
+  /** Retire d'un coup les parcelles d'un tiroir. */
+  onParcellesRemove: (parcelles: SelectedParcelle[]) => void
   /** Exploitations du projet : permet de regrouper les parcelles par exploitation ajoutée. */
   exploitations?: ExploitationsDraft
   /** PACAGE ajoutés : permet de regrouper les parcelles par PACAGE. */
   pacages?: PacagesDraft
+  /** Exploitations Viz'eau de la zone : nomment celles des parcelles hors projet. */
+  zoneExploitations: ZoneExploitations
+  /** PACAGE des parcelles de la sélection, pour les ranger toutes par PACAGE. */
+  selectionPacages: SelectionPacages
+  /** PACAGE dont le tiroir doit s'ouvrir et prendre le focus. */
+  targetedPacage?: TargetedPacage | null
+  onTargetedPacageReached?: () => void
   /** Regroupement de la liste, gardé par l'écran parent pour suivre la méthode d'ajout. */
   groupBy: GroupBy
   onGroupByChange: (groupBy: GroupBy) => void
@@ -59,8 +70,13 @@ export default function SelectionPanel({
   removedParcelles,
   onParcelleClick,
   onParcelleRestore,
+  onParcellesRemove,
   exploitations,
   pacages,
+  zoneExploitations,
+  selectionPacages,
+  targetedPacage,
+  onTargetedPacageReached,
   groupBy,
   onGroupByChange,
 }: SelectionPanelProps) {
@@ -84,13 +100,24 @@ export default function SelectionPanel({
     () => exploitations && getParcelleExploitations(exploitations.list, millesime),
     [exploitations, millesime]
   )
+  // Exploitation Viz'eau de la parcelle, sinon celle du PACAGE qui a servi à l'ajouter
+  const getOutsideExploitationName = (rpgId: string) =>
+    zoneExploitations.getExploitation(rpgId)?.name ?? pacages?.getExploitant(rpgId)?.name
+  // Regroupées par exploitation Viz'eau : celle de la zone, sinon celle du PACAGE
+  const getOutsideExploitation = (rpgId: string) => {
+    const zone = zoneExploitations.getExploitation(rpgId)
+    if (zone) return { key: zone.id, name: zone.name }
+    // Même clé que l'exploitation de la zone : une exploitation dont une partie seulement des
+    // parcelles y est enregistrée ne se retrouve pas dans deux tiroirs
+    const exploitant = pacages?.getExploitant(rpgId)
+    return exploitant ? { key: exploitant.id, name: exploitant.name } : undefined
+  }
   const getExploitationName = (parcelle: SelectedParcelle) => {
     if (!parcelleExploitations) return undefined
     const projectName = parcelleExploitations.get(parcelle.rpgId)?.name
     if (projectName) return projectName
-    // Exploitation connue par le PACAGE qui a servi à ajouter la parcelle
-    const exploitant = pacages?.getExploitant(parcelle.rpgId)
-    return exploitant ? `${exploitant} (hors projet)` : 'Hors exploitations du projet'
+    const outsideName = getOutsideExploitationName(parcelle.rpgId)
+    return outsideName ? `${outsideName} (hors projet)` : 'Hors exploitations du projet'
   }
 
   const culturesSegments = useMemo(() => getCulturesSegments(parcelles), [parcelles])
@@ -105,18 +132,10 @@ export default function SelectionPanel({
   const cultureFilter = culturesSegments
     .map((culture) => culture.label)
     .filter((label) => selectedCultures.has(label))
-  const [exploitationSearch, setExploitationSearch] = useState('')
-  // Les tiroirs PACAGE portent un numéro, pas un nom d'exploitation : pas de recherche par nom
-  const hasExploitationSearch = canGroupByExploitation && groupBy !== 'pacage'
-  const exploitationNeedle = hasExploitationSearch ? normalizeSearch(exploitationSearch) : ''
-  const matchesExploitationSearch = (name: string) =>
-    normalizeSearch(name).includes(exploitationNeedle)
-
   const filteredParcelles = parcelles.filter(
     (parcelle) =>
-      (cultureFilter.length === 0 ||
-        cultureFilter.includes(getCultureByCode(parcelle.cultureCode).label)) &&
-      (!exploitationNeedle || matchesExploitationSearch(getExploitationName(parcelle) ?? ''))
+      cultureFilter.length === 0 ||
+      cultureFilter.includes(getCultureByCode(parcelle.cultureCode).label)
   )
 
   const toggleCulture = (label: string, isSelected: boolean) => {
@@ -160,25 +179,25 @@ export default function SelectionPanel({
     0
   )
   const removedSection = removedParcelles.length > 0 && (
-    <div className="fr-mt-3w">
-      <ParcellesDrawer
-        variant="removed"
-        title={`${plural(removedParcelles.length, 'parcelle')} retirée${removedParcelles.length > 1 ? 's' : ''}`}
-        summary={`−${formatHectares(removedSurface)} ha · seront détachées de la sélection initiale à la validation`}
-      >
-        <ul className={listClassName} style={listStyle}>
-          {removedParcelles.map((parcelle) => (
-            <ParcelleItem
-              key={parcelle.rpgId}
-              parcelle={parcelle}
-              exploitationName={getExploitationName(parcelle)}
-              onClick={onParcelleClick}
-              onRestore={onParcelleRestore}
-            />
-          ))}
-        </ul>
-      </ParcellesDrawer>
-    </div>
+    <ParcellesDrawer
+      variant="removed"
+      title={`${plural(removedParcelles.length, 'parcelle')} retirée${removedParcelles.length > 1 ? 's' : ''}`}
+      summary={`−${formatHectares(removedSurface)} ha · seront détachées de la sélection initiale à la validation`}
+      highlightParcelles={removedParcelles}
+      highlightLabel="Parcelles retirées de la sélection"
+    >
+      <ul className={listClassName} style={listStyle}>
+        {removedParcelles.map((parcelle) => (
+          <ParcelleItem
+            key={parcelle.rpgId}
+            parcelle={parcelle}
+            exploitationName={getExploitationName(parcelle)}
+            onClick={onParcelleClick}
+            onRestore={onParcelleRestore}
+          />
+        ))}
+      </ul>
+    </ParcellesDrawer>
   )
 
   if (parcelles.length === 0) {
@@ -188,7 +207,7 @@ export default function SelectionPanel({
           label={`Aucune parcelle sélectionnée pour le RPG ${millesime}`}
           illustrativeIcon="fr-icon-collage-line"
         />
-        {removedSection}
+        {removedSection && <div className="fr-mt-3w">{removedSection}</div>}
       </div>
     )
   }
@@ -208,6 +227,9 @@ export default function SelectionPanel({
         <CulturesRepartition segments={culturesSegments} />
       </section>
 
+      {/* En haut, et non au bout d'une longue liste : un retrait en attente doit se voir */}
+      {removedSection && <div className="fr-mb-2w">{removedSection}</div>}
+
       {canGroupBy && (
         <div className="fr-pb-3v">
           <SegmentedControl small inlineLegend legend="Afficher :" segments={groupBySegments} />
@@ -215,25 +237,19 @@ export default function SelectionPanel({
       )}
 
       <div className="flex flex-col gap-2">
-        {hasExploitationSearch ? (
-          <SearchWithFilters
-            searchPlaceholder="Rechercher par exploitation"
-            defaultSearchValue={exploitationSearch}
-            onSearchChange={(event) => setExploitationSearch(event.target.value)}
-          >
-            {cultureFilterBlock}
-          </SearchWithFilters>
-        ) : (
-          cultureFilterBlock
-        )}
+        {cultureFilterBlock}
         {canGroupByExploitation && groupBy === 'exploitations' ? (
           <ExploitationsGrouping
             millesime={millesime}
             parcelles={filteredParcelles}
             addedParcelleIds={addedParcelleIds}
             exploitations={exploitations!}
-            isFiltered={cultureFilter.length > 0 || Boolean(exploitationNeedle)}
+            getOutsideExploitation={getOutsideExploitation}
+            zoneStatus={zoneExploitations.status}
+            onZoneRetry={zoneExploitations.retry}
+            isFiltered={cultureFilter.length > 0}
             onParcelleClick={onParcelleClick}
+            onParcellesRemove={onParcellesRemove}
           />
         ) : pacages && groupBy === 'pacage' ? (
           <PacagesGrouping
@@ -241,8 +257,12 @@ export default function SelectionPanel({
             parcelles={filteredParcelles}
             addedParcelleIds={addedParcelleIds}
             pacages={pacages}
-            isFiltered={cultureFilter.length > 0 || Boolean(exploitationNeedle)}
+            selectionPacages={selectionPacages}
+            targetedPacage={targetedPacage}
+            onTargetedPacageReached={onTargetedPacageReached}
+            isFiltered={cultureFilter.length > 0}
             onParcelleClick={onParcelleClick}
+            onParcellesRemove={onParcellesRemove}
           />
         ) : filteredParcelles.length === 0 ? (
           <EmptyPlaceholder
@@ -263,8 +283,6 @@ export default function SelectionPanel({
           </ul>
         )}
       </div>
-
-      {removedSection}
     </div>
   )
 }

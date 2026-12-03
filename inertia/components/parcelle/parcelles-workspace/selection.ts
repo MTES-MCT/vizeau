@@ -9,14 +9,6 @@ export type MillesimeChanges = { millesime: string; added: number; removed: numb
 
 export const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`
 
-/** Texte comparable pour une recherche, sans tenir compte de la casse ni des accents. */
-export const normalizeSearch = (value: string) =>
-  value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim()
-
 export const formatHectares = (surface: number) =>
   surface.toLocaleString('fr-FR', { maximumFractionDigits: 1 })
 
