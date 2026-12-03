@@ -83,7 +83,7 @@ export default function AacBioEvolution({ surface_agricole_bio }: AacBioEvolutio
         title={title}
         subtitle="Surface en agriculture biologique dans l'AAC (hectares)"
         onExport={handleExport}
-        exportLabel="Télécharger le graphique"
+        exportLabel="Exporter"
       >
         <EvolutiveChartLine
           ref={chartRef}

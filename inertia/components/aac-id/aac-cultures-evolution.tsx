@@ -207,9 +207,9 @@ export default function AacCulturesEvolution({
 
         {rest.length > 0 && (
           <div className="flex flex-col gap-2 fr-mt-3w">
-            <h6 className="fr-text--md fr-mb-0">
+            <h5 className="fr-text--md fr-mb-0">
               Autres cultures ({rest.length}), surfaces en hectares
-            </h6>
+            </h5>
             <DataTable
               columns={columns}
               rows={rows}

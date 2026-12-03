@@ -7,6 +7,9 @@ import TruncatedText from '../TruncatedText'
 export type SectionCardProps = {
   title?: string
   caption?: string
+  description?: string
+  titleAs?: 'h2' | 'h3' | 'h4'
+  bordered?: boolean
   children: ReactNode
   icon?: string
   size?: 'small' | 'medium'
@@ -23,6 +26,9 @@ export type SectionCardProps = {
 export default function SectionCard({
   title,
   caption,
+  description,
+  titleAs = 'h4',
+  bordered = true,
   children,
   icon,
   size = 'medium',
@@ -39,7 +45,9 @@ export default function SectionCard({
     <section
       className={`flex flex-col fr-p-2w${hasHeader ? ' gap-6' : ''}${fillHeight ? ' h-full' : ''}`}
       style={{
-        border: `1px solid ${background === 'primary' ? fr.colors.decisions.border.default.grey.default : 'transparent'}`,
+        border: bordered
+          ? `1px solid ${background === 'primary' ? fr.colors.decisions.border.default.grey.default : 'transparent'}`
+          : 'none',
         backgroundColor:
           background === 'primary'
             ? fr.colors.decisions.background.default.grey.default
@@ -94,9 +102,9 @@ export default function SectionCard({
                   {title && (
                     <TruncatedText
                       maxLines={2}
-                      className="fr-mb-0"
+                      className="fr-h4 fr-mb-0"
                       hideTooltip={hideLongTitleTooltip}
-                      as="h4"
+                      as={titleAs}
                     >
                       {title}
                     </TruncatedText>
@@ -108,6 +116,14 @@ export default function SectionCard({
                     >
                       {caption}
                     </span>
+                  )}
+                  {description && (
+                    <p
+                      className="fr-text--xs fr-mb-0 fr-mt-1v"
+                      style={{ color: fr.colors.decisions.text.mention.grey.default }}
+                    >
+                      {description}
+                    </p>
                   )}
                 </div>
               </div>

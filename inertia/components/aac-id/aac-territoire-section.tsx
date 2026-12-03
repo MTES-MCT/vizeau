@@ -8,24 +8,22 @@ export type AacTerritoireSectionProps = {
   nb_parcelles: number
 }
 
-/** Synthèse du territoire de l'AAC : surface, points de prélèvement actifs, parcelles. */
 export default function AacTerritoireSection({
   surface,
   nb_captages_actifs,
   nb_parcelles,
 }: AacTerritoireSectionProps) {
   return (
-    <SectionCard title="Synthèse" caption="RPG 2024">
-      <div className="grid w-full gap-2 grid-cols-1 md:grid-cols-3">
+    <SectionCard title="Synthèse" titleAs="h3" bordered={false}>
+      <div className="grid w-full gap-3 grid-cols-1 md:grid-cols-3">
         <ResumeCard
-          title="Surface totale"
+          title="Surface totale (ha)"
           iconId="fr-icon-ruler-line"
-          label="hectares"
           value={surface != null ? formatHectares(surface) : '—'}
           priority="secondary"
         />
         <ResumeCard
-          title="Points de prélèvement actifs"
+          title="Points actifs"
           iconId="fr-icon-drop-line"
           value={nb_captages_actifs}
           priority="secondary"

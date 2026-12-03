@@ -14,6 +14,16 @@ const meta = {
       control: 'text',
       description: 'Texte d’accompagnement affiché sous le titre.',
     },
+    description: {
+      control: 'text',
+      description: 'Texte d’explication sous le titre, en petit (taille medium uniquement).',
+    },
+    titleAs: {
+      control: { type: 'radio' },
+      options: ['h2', 'h3', 'h4'],
+      description:
+        'Niveau du titre en taille medium, selon la hiérarchie de la page. L’apparence reste celle d’un h4.',
+    },
     icon: {
       control: 'text',
       description: 'Nom de l’icône FR à afficher à gauche du titre (ex: "map-pin-2-line").',
@@ -27,6 +37,10 @@ const meta = {
       control: { type: 'radio' },
       options: ['primary', 'secondary'],
       description: 'Définit la couleur de fond de la section.',
+    },
+    bordered: {
+      control: 'boolean',
+      description: 'Affiche la bordure de la section.',
     },
     actionIcon: {
       control: 'text',
@@ -139,5 +153,13 @@ export const SansIconeNiAction = {
     icon: null,
     actionIcon: null,
     handleAction: null,
+  },
+}
+
+export const SansBordure = {
+  args: {
+    bordered: false,
+    icon: null,
+    description: 'Texte d’explication affiché sous le titre.',
   },
 }
