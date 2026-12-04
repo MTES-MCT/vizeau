@@ -1,7 +1,7 @@
 import { usePage, router } from '@inertiajs/react'
 import { debounce } from 'lodash-es'
 
-import { Pagination, addPaginationTranslations } from '@codegouvfr/react-dsfr/Pagination'
+import { Pagination } from '@codegouvfr/react-dsfr/Pagination'
 import { Checkbox } from '@codegouvfr/react-dsfr/Checkbox'
 import SearchWithFilters from '~/ui/SearchWithFilters'
 import CheckboxCard from '~/ui/CheckboxCard'
@@ -18,17 +18,6 @@ const handleSearch = debounce((value: string) => {
     replace: true,
   })
 }, 300)
-
-addPaginationTranslations({
-  lang: 'fr',
-  messages: {
-    'first page': 'Première page',
-    'previous page': '',
-    'next page': '',
-    'last page': 'Dernière page',
-    'aria-label': 'Pagination',
-  },
-})
 
 export type CaptagesStepProps = {
   data: ProjetFormData
@@ -121,6 +110,7 @@ export default function CaptagesStep({ data, setData }: CaptagesStepProps) {
           {installationsMeta.lastPage > 1 && (
             <div className="fr-mt-4w flex justify-center">
               <Pagination
+                className="pagination-compact"
                 count={installationsMeta.lastPage}
                 defaultPage={installationsMeta.currentPage}
                 getPageLinkProps={(pageNumber) => {

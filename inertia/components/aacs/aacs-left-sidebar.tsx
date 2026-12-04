@@ -1,5 +1,5 @@
 import React from 'react'
-import { Pagination, addPaginationTranslations } from '@codegouvfr/react-dsfr/Pagination'
+import { Pagination } from '@codegouvfr/react-dsfr/Pagination'
 import LocationFrance from '@codegouvfr/react-dsfr/picto/LocationFrance'
 import { router } from '@inertiajs/react'
 import type { AacSummaryJson } from '#types/models'
@@ -27,17 +27,6 @@ type AACsLeftSidebarProps = {
   millesime: string
   selectedAac?: AacSummaryJson
 }
-
-addPaginationTranslations({
-  lang: 'fr',
-  messages: {
-    'first page': 'Première page',
-    'previous page': '',
-    'next page': '',
-    'last page': 'Dernière page',
-    'aria-label': 'Pagination',
-  },
-})
 
 export default function AACsLeftSidebar({
   aacs,
@@ -112,6 +101,7 @@ export default function AACsLeftSidebar({
             }}
           >
             <Pagination
+              className="pagination-compact"
               count={meta.lastPage}
               defaultPage={meta.currentPage}
               showFirstLast={false}
