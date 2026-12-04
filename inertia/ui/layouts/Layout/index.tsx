@@ -5,6 +5,7 @@ import { Footer } from '@codegouvfr/react-dsfr/Footer'
 import { fr } from '@codegouvfr/react-dsfr'
 import { usePage } from '@inertiajs/react'
 import SearchModal, { searchModal } from '~/components/recherche-globale/search-modal'
+import AnnonceMillesimeRpg from '~/components/annonce-millesime-rpg'
 
 export default function Layout({
   children,
@@ -126,6 +127,7 @@ export default function Layout({
         }
       />
       {isAuthenticated && <SearchModal />}
+      {isAuthenticated && <AnnonceMillesimeRpg />}
       <main className={`flex flex-col flex-1 ${isMapLayout ? 'overflow-hidden' : ''}`}>
         {children}
       </main>
