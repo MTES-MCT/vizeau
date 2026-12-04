@@ -15,6 +15,7 @@ import {
   severityColorMap,
 } from '~/functions/project_steps'
 import { downloadCalendarEvent } from '~/functions/calendar'
+import { formatNumericDateFr } from '~/functions/date'
 
 const deleteStepModal = createModal({
   id: 'delete-project-step-modal',
@@ -112,7 +113,7 @@ export default function StepsList({ steps, projectId }: StepsListProps) {
           ...(step.createdAt
             ? [
                 {
-                  content: `Créée le ${new Date(step.createdAt).toLocaleDateString()}`,
+                  content: `Créée le ${formatNumericDateFr(step.createdAt)}`,
                   iconId: 'fr-icon-calendar-event-line',
                 },
               ]

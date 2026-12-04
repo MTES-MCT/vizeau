@@ -75,3 +75,17 @@ body {
     padding-right: 8rem !important;
   }
 }
+
+/* Pagination réduite aux flèches pour les espaces étroits : les libellés restent lus par les
+   lecteurs d'écran. */
+.pagination-compact .fr-pagination__link.fr-pagination__link--lg-label {
+  font-size: 0;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+.pagination-compact .fr-pagination__link.fr-pagination__link--lg-label::before,
+.pagination-compact .fr-pagination__link.fr-pagination__link--lg-label::after {
+  margin-left: 0;
+  margin-right: 0;
+}

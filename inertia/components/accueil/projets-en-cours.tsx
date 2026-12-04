@@ -92,7 +92,9 @@ export default function ProjetsEnCours({ projets }: ProjetsEnCoursProps) {
                       </ul>
                     }
                     detail={
-                      nextStep ? <div className="fr-mt-2v">&rarr; {nextStep.title}</div> : undefined
+                      nextStep ? (
+                        <span className="block fr-mt-2v">&rarr; {nextStep.title}</span>
+                      ) : undefined
                     }
                   />
                 </div>

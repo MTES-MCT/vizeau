@@ -37,7 +37,7 @@ export default function TerritoiresAlertes({
             className="relative fr-mb-6v"
             style={{ background: fr.colors.decisions.background.alt.blueFrance.default }}
           >
-            <img src="/Illustration-qualite-assolement.webp" />
+            <img src="/Illustration-qualite-assolement.webp" alt="" />
             <Tag
               linkProps={{
                 // Sans millésime : la page de visualisation prend celui par défaut
@@ -48,7 +48,7 @@ export default function TerritoiresAlertes({
               style={{
                 border: `solid 1px ${fr.colors.decisions.border.default.grey.default}`,
                 color: fr.colors.decisions.text.label.blueFrance.default,
-                background: 'rgba(255, 255, 255, 0.90);',
+                background: 'rgba(255, 255, 255, 0.90)',
               }}
             >
               Visualiser les territoires
