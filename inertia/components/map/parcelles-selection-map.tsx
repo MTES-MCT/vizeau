@@ -25,6 +25,7 @@ import {
   PARCELLES_FILL_LAYER_ID,
   PARCELLES_FOCUS_GLOW_LAYER_ID,
   PARCELLES_MIN_ZOOM,
+  PARCELLES_PROBE_LAYER_ID,
   type ParcelleAgricole,
   readParcelleAgricole,
 } from './styles/parcelles-agricoles'
@@ -65,6 +66,25 @@ const FOCUS_ZOOM = 15
 const FOCUS_PULSE_PERIOD = 1600
 /** Nombre de pulsations avant que le halo se fige, pour ne pas redessiner la carte sans fin. */
 const FOCUS_PULSE_COUNT = 3
+/** Attente maximale des tuiles d'un point cherché par ses coordonnées, en millisecondes. */
+const FIND_TIMEOUT_MS = 15_000
+
+// `idle` ne vient qu'une fois le déplacement fini et les tuiles chargées. Le rendu forcé garantit
+// qu'il vienne même si la caméra n'a pas bougé.
+function waitForIdle(map: MaplibreMap) {
+  return new Promise<void>((resolve, reject) => {
+    const onIdle = () => {
+      clearTimeout(timer)
+      resolve()
+    }
+    const timer = setTimeout(() => {
+      map.off('idle', onIdle)
+      reject(new Error('Les parcelles ne se sont pas chargées à temps'))
+    }, FIND_TIMEOUT_MS)
+    map.once('idle', onIdle)
+    map.triggerRepaint()
+  })
+}
 
 /*
  * Cadre une emprise sans descendre sous le zoom d'affichage des parcelles : une emprise trop
@@ -132,6 +152,11 @@ export type ParcellesSelectionMapHandle = {
   /** Cadre les parcelles, sans s'en approcher plus que pour une parcelle mise en avant. */
   fitParcelles: (parcelles: SelectedParcelle[]) => void
   getBounds: () => Bbox | undefined
+  /**
+   * Centre la carte sur le point, attend que ses parcelles soient chargées et renvoie celle qui le
+   * contient, `null` s'il n'y en a pas. Rejetée si la carte ne peut pas répondre.
+   */
+  findParcelleAt: (point: { x: number; y: number }) => Promise<SelectedParcelle | null>
 }
 
 const ParcellesSelectionMapContent = forwardRef<
@@ -417,6 +442,34 @@ const ParcellesSelectionMapContent = forwardRef<
     getBounds() {
       const bounds = mapRef.current?.getBounds()
       return bounds && [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()]
+    },
+    async findParcelleAt({ x, y }) {
+      const currentMap = mapRef.current
+      if (!currentMap) throw new Error('Carte non chargée')
+      const point: [number, number] = [x, y]
+      clearFocus()
+      zoomOnPoint(currentMap, point, FOCUS_ZOOM)
+      await waitForIdle(currentMap)
+
+      // Déplacée entre-temps, la carte ne montre peut-être plus le point
+      if (!currentMap.getBounds().contains(point) || currentMap.getZoom() < PARCELLES_MIN_ZOOM) {
+        throw new Error('Point sorti de la carte')
+      }
+      if (!currentMap.getLayer(PARCELLES_PROBE_LAYER_ID)) {
+        throw new Error('Parcelles non affichées')
+      }
+      // La couche sonde n'est jamais masquée ni filtrée : les cultures cachées comptent aussi
+      const [feature] = currentMap.queryRenderedFeatures(currentMap.project(point), {
+        layers: [PARCELLES_PROBE_LAYER_ID],
+      })
+      const parcelle = feature ? readParcelleAgricole(feature) : null
+      if (!feature || !parcelle) return null
+      return {
+        rpgId: parcelle.rpgId,
+        surface: parcelle.surface,
+        cultureCode: parcelle.cultureCode,
+        centroid: getCentroid(feature.geometry),
+      }
     },
   }))
 
