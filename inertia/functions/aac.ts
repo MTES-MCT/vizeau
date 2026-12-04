@@ -62,7 +62,7 @@ export const SOURCE_RATTACHEMENT_LABELS: Record<SourceRattachement, string> = {
 
 type RecroisementInput = Pick<InstallationInfo, 'source_rattachement' | 'recroisement_geographique'>
 
-export type RecroisementMention = { label: string; description: string }
+export type RecroisementMention = { label: string; shortLabel: string; description: string }
 
 /**
  * Mentions qui signalent un lien avec l'AAC déduit de la géographie. Les descriptions
@@ -71,11 +71,13 @@ export type RecroisementMention = { label: string; description: string }
 export const RECROISEMENT_MENTIONS = {
   recroisement: {
     label: 'Recroisement géographique',
+    shortLabel: 'Rattaché par position',
     description:
       "Lien avec l'AAC déduit de la position géographique, et non d'une table officielle (référentiel des AAC du Sandre ou liste nationale des captages prioritaires).",
   },
   champ_captant: {
     label: 'Même champ captant',
+    shortLabel: 'Même champ captant',
     description:
       "Partage le périmètre de protection rapprochée d'un point de prélèvement officiellement rattaché à l'AAC. Lien déduit de la géographie, et non d'une table officielle.",
   },
@@ -146,14 +148,22 @@ function getMotifAPartTag(
  * Tags d'une installation, sur sa carte comme sur sa fiche : motif « à part » (en gris), puis
  * mention de recroisement, chacun avec son explication en infobulle.
  */
+/** Tag gris du motif « à part », null si l'installation n'est pas à part ou sans motif connu. */
+export function getInstallationMotifTag(
+  installation: Pick<InstallationInfo, 'a_part' | 'motif_a_part' | 'libelle_a_part'>
+): TagsListProps['tags'][number] | null {
+  const motifTag = isInstallationAPart(installation) ? getMotifAPartTag(installation) : null
+  return motifTag ? { ...motifTag, color: TAG_COLORS.grey.default } : null
+}
+
 export function getInstallationTags(
   installation: RecroisementInput &
     Pick<InstallationInfo, 'a_part' | 'motif_a_part' | 'libelle_a_part'>
 ): TagsListProps['tags'] {
-  const motifTag = isInstallationAPart(installation) ? getMotifAPartTag(installation) : null
+  const motifTag = getInstallationMotifTag(installation)
   const recroisement = getRecroisementMention(installation)
   return [
-    ...(motifTag ? [{ ...motifTag, color: TAG_COLORS.grey.default }] : []),
+    ...(motifTag ? [motifTag] : []),
     ...(recroisement ? [getRecroisementTag(recroisement)] : []),
   ]
 }
