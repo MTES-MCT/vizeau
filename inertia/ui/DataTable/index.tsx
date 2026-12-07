@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { cx } from '@codegouvfr/react-dsfr/tools/cx'
 import ColorSwatch from '~/ui/ColorSwatch'
 
@@ -11,19 +11,25 @@ export type DataTableColumn = {
   label: string
   align?: 'left' | 'right'
   width?: string
+  sortable?: boolean
 }
 
 export type DataTableRow = {
   id: string
   cells: Record<string, ReactNode>
+  // Valeurs de tri par clé de colonne, à fournir quand la cellule n'est pas une chaîne ou un nombre brut
+  sortValues?: Record<string, string | number>
   color?: string
   emphasis?: boolean
 }
+
+export type DataTableSort = { key: string; direction: 'ascending' | 'descending' }
 
 export type DataTableProps = {
   columns: DataTableColumn[]
   rows: DataTableRow[]
   caption?: string
+  defaultSort?: DataTableSort
   stickyFirstColumn?: boolean
   stickyLastColumn?: boolean
   activeRowId?: string | null
@@ -34,11 +40,13 @@ export default function DataTable({
   columns,
   rows,
   caption,
+  defaultSort,
   stickyFirstColumn,
   stickyLastColumn,
   activeRowId,
   onRowHover,
 }: DataTableProps) {
+  const [sort, setSort] = useState<DataTableSort | null>(defaultSort ?? null)
   const scrollable = rows.length > SCROLL_THRESHOLD
   const isFixedEnd = (index: number) => stickyLastColumn && index === columns.length - 1
   const cellClassName = (column: DataTableColumn, index: number) =>
@@ -47,6 +55,14 @@ export default function DataTable({
       ((stickyFirstColumn && index === 0) || isFixedEnd(index)) && 'fr-cell--fixed',
       isFixedEnd(index) && 'data-table__fixed-end'
     )
+
+  const toggleSort = (key: string) =>
+    setSort((current) => {
+      if (current?.key !== key) return { key, direction: 'ascending' }
+      return current.direction === 'ascending' ? { key, direction: 'descending' } : null
+    })
+
+  const sortedRows = sort ? sortRows(rows, sort.key, sort.direction) : rows
 
   return (
     <div className="fr-table fr-table--sm fr-table--no-caption fr-m-0 data-table">
@@ -66,14 +82,40 @@ export default function DataTable({
               <thead>
                 <tr>
                   {columns.map((column, index) => (
-                    <th key={column.key} scope="col" className={cellClassName(column, index)}>
-                      {column.label}
+                    <th
+                      key={column.key}
+                      scope="col"
+                      className={cellClassName(column, index)}
+                      aria-sort={sort?.key === column.key ? sort.direction : undefined}
+                    >
+                      {column.sortable ? (
+                        <div
+                          className={cx(
+                            'fr-cell--sort',
+                            column.align === 'right' && 'data-table__sort--right'
+                          )}
+                        >
+                          <span className="truncate">{column.label}</span>
+                          <button
+                            type="button"
+                            className="fr-btn fr-btn--sm fr-btn--sort"
+                            aria-sort={sort?.key === column.key ? sort.direction : undefined}
+                            onClick={() => toggleSort(column.key)}
+                          >
+                            <span className="fr-sr-only">
+                              Trier par {column.label.toLowerCase()}
+                            </span>
+                          </button>
+                        </div>
+                      ) : (
+                        column.label
+                      )}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {sortedRows.map((row) => (
                   <tr
                     key={row.id}
                     className={cx(
@@ -103,4 +145,26 @@ export default function DataTable({
       </div>
     </div>
   )
+}
+
+function sortValue(row: DataTableRow, key: string): string | number {
+  const value = row.sortValues?.[key] ?? row.cells[key]
+  return typeof value === 'string' || typeof value === 'number' ? value : ''
+}
+
+// Les lignes mises en gras (totaux, regroupements) restent en fin de tableau
+function sortRows(rows: DataTableRow[], key: string, direction: 'ascending' | 'descending') {
+  const factor = direction === 'ascending' ? 1 : -1
+  const sorted = rows
+    .filter((row) => !row.emphasis)
+    .sort((rowA, rowB) => {
+      const a = sortValue(rowA, key)
+      const b = sortValue(rowB, key)
+      const order =
+        typeof a === 'number' && typeof b === 'number'
+          ? a - b
+          : String(a).localeCompare(String(b), 'fr', { numeric: true })
+      return order * factor
+    })
+  return [...sorted, ...rows.filter((row) => row.emphasis)]
 }

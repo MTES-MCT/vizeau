@@ -37,3 +37,18 @@
 .data-table__container--scroll thead th.fr-cell--fixed {
   z-index: 3;
 }
+
+.data-table .fr-cell--sort .fr-btn--sort {
+  flex-shrink: 0;
+  margin-left: 0.25rem;
+  box-shadow: none;
+}
+
+.data-table .data-table__sort--right {
+  justify-content: flex-end;
+}
+
+.data-table .fr-cell--sort .fr-btn--sort::before {
+  --icon-size: 0.75rem;
+  margin-right: 0;
+}
