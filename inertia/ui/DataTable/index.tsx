@@ -34,6 +34,9 @@ export type DataTableProps = {
   stickyLastColumn?: boolean
   activeRowId?: string | null
   onRowHover?: (id: string | null) => void
+  // Ajoute une dernière colonne, toujours fixée à droite
+  renderActions?: (row: DataTableRow) => ReactNode
+  actionsLabel?: string
 }
 
 export default function DataTable({
@@ -45,10 +48,13 @@ export default function DataTable({
   stickyLastColumn,
   activeRowId,
   onRowHover,
+  renderActions,
+  actionsLabel = 'Actions',
 }: DataTableProps) {
   const [sort, setSort] = useState<DataTableSort | null>(defaultSort ?? null)
   const scrollable = rows.length > SCROLL_THRESHOLD
-  const isFixedEnd = (index: number) => stickyLastColumn && index === columns.length - 1
+  const isFixedEnd = (index: number) =>
+    !renderActions && stickyLastColumn && index === columns.length - 1
   const cellClassName = (column: DataTableColumn, index: number) =>
     cx(
       column.align === 'right' && 'fr-cell--right',
@@ -78,6 +84,7 @@ export default function DataTable({
                 {columns.map((column) => (
                   <col key={column.key} style={{ width: column.width }} />
                 ))}
+                {renderActions && <col className="data-table__actions-col" />}
               </colgroup>
               <thead>
                 <tr>
@@ -112,6 +119,11 @@ export default function DataTable({
                       )}
                     </th>
                   ))}
+                  {renderActions && (
+                    <th scope="col" className="fr-cell--fixed data-table__fixed-end">
+                      <span className="fr-sr-only">{actionsLabel}</span>
+                    </th>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -136,6 +148,11 @@ export default function DataTable({
                         )}
                       </td>
                     ))}
+                    {renderActions && (
+                      <td className="fr-cell--fixed fr-cell--right data-table__fixed-end data-table__actions">
+                        {renderActions(row)}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

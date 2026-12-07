@@ -48,6 +48,14 @@
   justify-content: flex-end;
 }
 
+.data-table .data-table__actions-col {
+  width: 3.5rem;
+}
+
+.data-table .data-table__actions {
+  padding: 0 0.25rem;
+}
+
 .data-table .fr-cell--sort .fr-btn--sort::before {
   --icon-size: 0.75rem;
   margin-right: 0;

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { fr } from '@codegouvfr/react-dsfr'
 import { getCultureColorByLabel } from '~/functions/cultures_group'
+import MoreButton from '~/ui/MoreButton'
 import DataTable, { DataTableProps } from './index'
 
 const CULTURES: [string, number][] = [
@@ -68,6 +69,11 @@ const meta = {
     stickyFirstColumn: { control: 'boolean', description: 'Première colonne collante.' },
     stickyLastColumn: { control: 'boolean', description: 'Dernière colonne collante.' },
     activeRowId: { control: 'text', description: 'Ligne mise en avant.' },
+    renderActions: {
+      control: false,
+      description: 'Contenu de la colonne d’actions, fixée à droite.',
+    },
+    actionsLabel: { control: 'text', description: 'Libellé (masqué) de la colonne d’actions.' },
   },
   args: {
     columns,
@@ -122,6 +128,24 @@ export const TriParDéfaut = {
   args: {
     ...Triable.args,
     defaultSort: { key: 'surface', direction: 'descending' },
+  },
+}
+
+export const AvecActions = {
+  args: {
+    renderActions: (row: DataTableProps['rows'][number]) => (
+      <MoreButton
+        actions={[
+          { label: `Modifier ${row.id}`, iconId: 'fr-icon-edit-line', onClick: () => {} },
+          {
+            label: 'Supprimer',
+            iconId: 'fr-icon-delete-line',
+            isCritical: true,
+            onClick: () => {},
+          },
+        ]}
+      />
+    ),
   },
 }
 
