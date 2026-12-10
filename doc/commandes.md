@@ -93,6 +93,29 @@ Le nouveau mot de passe est affiché directement dans la sortie standard afin de
 
 ---
 
+## `user:disable` et `user:enable`
+
+`user:disable` désactive un ou plusieurs comptes, désignés par leur email :
+
+```bash
+node ace user:disable foo@bar.com bar@baz.com
+```
+
+Un compte désactivé ne peut plus se connecter : la page de connexion affiche « Compte désactivé », et seulement si le mot de passe saisi est le bon, pour ne pas révéler l'état du compte à un tiers.
+Une session déjà ouverte est fermée à la requête suivante, et les jetons « Se souvenir de moi » du compte sont supprimés.
+
+Les données et les territoires du compte sont conservés : `user:enable` le réactive tel qu'il était.
+
+```bash
+node ace user:enable foo@bar.com
+```
+
+Avec `--dry-run`, les deux commandes affichent les comptes concernés sans rien écrire. Un compte déjà dans l'état demandé est signalé et ignoré. Un email introuvable est signalé, et la commande se termine avec le code de sortie 1.
+
+Seul `user:enable` réactive un compte : `user:seed` (même avec `--reset-passwords`) et `user:reset-password` le laissent désactivé, et le signalent. `user:territoires` affiche `(disabled)` à côté de ces comptes.
+
+---
+
 ## `parcelles:rpg-id`
 
 Remplace l'identifiant RPG des parcelles enregistrées (celui du RPG public) par l'identifiant stable des tuiles du projet rpg. L'ancien est gardé dans `legacy_rpg_id`. À lancer une fois par millésime présent en base, au déploiement qui bascule sur ces tuiles.

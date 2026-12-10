@@ -35,6 +35,14 @@ export default function AuthentificationBloc() {
             className="fr-my-3w"
           />
         )}
+        {flash?.error?.code === 'E_ACCOUNT_DISABLED' && (
+          <Alert
+            description="Votre compte a été désactivé. Contactez l'équipe Viz'eau si vous pensez qu'il s'agit d'une erreur."
+            severity="error"
+            title="Compte désactivé"
+            className="fr-my-3w"
+          />
+        )}
         {flash?.error?.code === 'E_TOO_MANY_REQUESTS' && (
           <Alert
             description={flash.error.message}

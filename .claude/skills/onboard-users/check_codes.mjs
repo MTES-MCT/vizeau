@@ -3,7 +3,7 @@
 // Usage: node --env-file=.env check_codes.mjs <batch.json> [--show <code>,...] [--verify]
 //
 // Prints: codes missing from territoires (with the users affected), inactive codes,
-// emails that already exist (user:seed would skip them),
+// emails that already exist (user:seed would skip them), flagging the disabled accounts,
 // and the territoire name of each code passed to --show, to review ambiguous codes.
 // With --verify, after user:seed and user:territoires --file: checks that every user of the
 // batch exists and has one relation per known code and id, and prints the mismatches.
@@ -37,9 +37,10 @@ const territoiresResult = await client.query(
   [[...codes, ...toShow]]
 )
 const byCode = new Map(territoiresResult.rows.map((t) => [t.code, t]))
-const usersResult = await client.query('SELECT email FROM users WHERE lower(email) = ANY($1)', [
-  users.map((u) => u.email.toLowerCase()),
-])
+const usersResult = await client.query(
+  'SELECT email, disabled_at FROM users WHERE lower(email) = ANY($1)',
+  [users.map((u) => u.email.toLowerCase())]
+)
 
 if (verify) {
   const ids = [...new Set(users.flatMap((u) => u.territoireIds ?? []))]
@@ -96,7 +97,9 @@ console.log(`\nUsers affected (${affected.length})`)
 if (affected.length > 0) console.table(affected)
 
 console.log(`\nEmails already in database (${usersResult.rows.length})`)
-for (const { email } of usersResult.rows) console.log(`  - ${email}`)
+for (const { email, disabled_at: disabledAt } of usersResult.rows) {
+  console.log(`  - ${email}${disabledAt ? ' (disabled: user:enable to let it log in)' : ''}`)
+}
 
 if (toShow.length > 0) {
   console.log('\nTerritoire names of reviewed codes')

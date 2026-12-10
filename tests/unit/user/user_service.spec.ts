@@ -9,6 +9,8 @@ import { TerritoireFactory } from '#database/factories/territoire_factory'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import db from '@adonisjs/lucid/services/db'
+import { DateTime } from 'luxon'
 
 test.group('User service | seedUsers', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
@@ -19,7 +21,7 @@ test.group('User service | seedUsers', (group) => {
     ])
 
     const user = await User.findByOrFail('email', 'new.user@example.com')
-    assert.deepEqual(result, { created: ['new.user@example.com'], existing: [] })
+    assert.deepEqual(result, { created: ['new.user@example.com'], existing: [], disabled: [] })
     assert.equal(user.fullName, 'New User')
     assert.isTrue(await hash.verify(user.password, 'new-password'))
   })
@@ -36,7 +38,11 @@ test.group('User service | seedUsers', (group) => {
     ])
 
     await existingUser.refresh()
-    assert.deepEqual(result, { created: ['new@example.com'], existing: ['existing@example.com'] })
+    assert.deepEqual(result, {
+      created: ['new@example.com'],
+      existing: ['existing@example.com'],
+      disabled: [],
+    })
     assert.equal(existingUser.fullName, 'Existing User')
     assert.isTrue(await hash.verify(existingUser.password, 'password'))
   })
@@ -50,7 +56,7 @@ test.group('User service | seedUsers', (group) => {
     )
 
     await existingUser.refresh()
-    assert.deepEqual(result, { created: [], existing: ['existing@example.com'] })
+    assert.deepEqual(result, { created: [], existing: ['existing@example.com'], disabled: [] })
     assert.equal(existingUser.fullName, 'Renamed')
     assert.isTrue(await hash.verify(existingUser.password, 'other-password'))
   })
@@ -67,7 +73,11 @@ test.group('User service | seedUsers', (group) => {
     )
 
     await existingUser.refresh()
-    assert.deepEqual(result, { created: ['new@example.com'], existing: ['existing@example.com'] })
+    assert.deepEqual(result, {
+      created: ['new@example.com'],
+      existing: ['existing@example.com'],
+      disabled: [],
+    })
     assert.isNull(await User.findBy('email', 'new@example.com'))
     assert.isTrue(await hash.verify(existingUser.password, 'password'))
   })
@@ -108,6 +118,28 @@ test.group('User service | seedUsers', (group) => {
     const users = await User.query().where('email', 'dup@example.com')
     assert.deepEqual(result.created, ['dup@example.com'])
     assert.lengthOf(users, 1)
+  })
+
+  test('it reports the existing accounts that are disabled, and keeps them disabled', async ({
+    assert,
+  }) => {
+    const disabledUser = await UserFactory.merge({
+      email: 'disabled@example.com',
+      disabledAt: DateTime.now(),
+    }).create()
+    await UserFactory.merge({ email: 'active@example.com' }).create()
+
+    const result = await new UserService().seedUsers(
+      [
+        { email: 'disabled@example.com', password: 'new-password' },
+        { email: 'active@example.com', password: 'new-password' },
+      ],
+      { resetPasswords: true }
+    )
+
+    await disabledUser.refresh()
+    assert.deepEqual(result.disabled, ['disabled@example.com'])
+    assert.isNotNull(disabledUser.disabledAt)
   })
 })
 
@@ -337,6 +369,25 @@ test.group('User service | updateTerritoires', (group) => {
     assert.deepEqual(ids(result.territoires), [territoire.id])
   })
 
+  test('it reports the disabled accounts', async ({ assert }) => {
+    const territoire = await TerritoireFactory.create()
+    await UserFactory.merge({ email: 'disabled@example.com', disabledAt: DateTime.now() }).create()
+    await UserFactory.merge({ email: 'active@example.com' }).create()
+
+    const results = await new UserService().updateTerritoires([
+      { email: 'disabled@example.com', add: [territoire.id] },
+      { email: 'active@example.com', add: [territoire.id] },
+    ])
+
+    assert.deepEqual(
+      results.map(({ email, disabled }) => ({ email, disabled })),
+      [
+        { email: 'disabled@example.com', disabled: true },
+        { email: 'active@example.com', disabled: false },
+      ]
+    )
+  })
+
   test('it reports the users that do not exist', async ({ assert }) => {
     const territoire = await TerritoireFactory.create()
 
@@ -347,5 +398,126 @@ test.group('User service | updateTerritoires', (group) => {
     await territoire.load('users')
     assert.lengthOf(territoire.users, 0)
     assert.isFalse(result.userFound)
+  })
+})
+
+test.group('User service | disableUsers and enableUsers', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  async function rememberMeTokensCount(user: User) {
+    const rows = await db.from('remember_me_tokens').where('tokenable_id', user.id).count('* as n')
+    return Number(rows[0].n)
+  }
+
+  test('it disables the accounts and deletes their remember me tokens', async ({ assert }) => {
+    const user = await UserFactory.merge({ email: 'agent@example.com' }).create()
+    const otherUser = await UserFactory.create()
+    await User.rememberMeTokens.create(user, '1 year')
+    await User.rememberMeTokens.create(otherUser, '1 year')
+
+    const result = await new UserService().disableUsers([' Agent@Example.com '])
+
+    await user.refresh()
+    await otherUser.refresh()
+    assert.deepEqual(result, { changed: ['agent@example.com'], unchanged: [], notFound: [] })
+    assert.isNotNull(user.disabledAt)
+    assert.isNull(otherUser.disabledAt)
+    assert.equal(await rememberMeTokensCount(user), 0)
+    assert.equal(await rememberMeTokensCount(otherUser), 1)
+  })
+
+  test('it keeps the territoires of a disabled account', async ({ assert }) => {
+    const user = await UserFactory.merge({ email: 'agent@example.com' })
+      .with('territoires')
+      .create()
+
+    await new UserService().disableUsers(['agent@example.com'])
+
+    await user.load('territoires')
+    assert.lengthOf(user.territoires, 1)
+  })
+
+  test('it reports the accounts already disabled and the unknown emails', async ({ assert }) => {
+    const disabledAt = DateTime.now().minus({ days: 3 }).startOf('second')
+    const user = await UserFactory.merge({ email: 'disabled@example.com', disabledAt }).create()
+
+    const result = await new UserService().disableUsers([
+      'disabled@example.com',
+      'missing@example.com',
+    ])
+
+    await user.refresh()
+    assert.deepEqual(result, {
+      changed: [],
+      unchanged: ['disabled@example.com'],
+      notFound: ['missing@example.com'],
+    })
+    // The date of the first deactivation is kept
+    assert.equal(user.disabledAt?.toMillis(), disabledAt.toMillis())
+  })
+
+  test('it writes nothing with dryRun', async ({ assert }) => {
+    const user = await UserFactory.merge({ email: 'agent@example.com' }).create()
+    await User.rememberMeTokens.create(user, '1 year')
+
+    const result = await new UserService().disableUsers(['agent@example.com'], { dryRun: true })
+
+    await user.refresh()
+    assert.deepEqual(result.changed, ['agent@example.com'])
+    assert.isNull(user.disabledAt)
+    assert.equal(await rememberMeTokensCount(user), 1)
+  })
+
+  test('it enables back the disabled accounts', async ({ assert }) => {
+    const disabledUser = await UserFactory.merge({
+      email: 'disabled@example.com',
+      disabledAt: DateTime.now(),
+    }).create()
+    await UserFactory.merge({ email: 'active@example.com' }).create()
+
+    const result = await new UserService().enableUsers([
+      'disabled@example.com',
+      'active@example.com',
+      'missing@example.com',
+    ])
+
+    await disabledUser.refresh()
+    assert.deepEqual(result, {
+      changed: ['disabled@example.com'],
+      unchanged: ['active@example.com'],
+      notFound: ['missing@example.com'],
+    })
+    assert.isNull(disabledUser.disabledAt)
+  })
+
+  test('it enables nothing with dryRun', async ({ assert }) => {
+    const user = await UserFactory.merge({
+      email: 'disabled@example.com',
+      disabledAt: DateTime.now(),
+    }).create()
+
+    const result = await new UserService().enableUsers(['disabled@example.com'], { dryRun: true })
+
+    await user.refresh()
+    assert.deepEqual(result.changed, ['disabled@example.com'])
+    assert.isNotNull(user.disabledAt)
+  })
+})
+
+test.group('User service | resetPassword', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test('it sets a new password and reports a disabled account', async ({ assert }) => {
+    const user = await UserFactory.merge({
+      email: 'disabled@example.com',
+      disabledAt: DateTime.now(),
+    }).create()
+
+    const { password, disabled } = await new UserService().resetPassword('disabled@example.com')
+
+    await user.refresh()
+    assert.isTrue(await hash.verify(user.password, password))
+    assert.isTrue(disabled)
+    assert.isNotNull(user.disabledAt)
   })
 })

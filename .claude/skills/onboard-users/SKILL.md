@@ -123,7 +123,10 @@ none, go straight to step 5: every user will be created.
 Otherwise, `user:seed` will skip them, and their credentials in
 `_credentials.md` won't work. Ask the user whether to remove them from the
 batch (`--exclude-email`) or to reset their password with `--reset-passwords`
-(then their new credentials must be sent too). To preview a run, add
+(then their new credentials must be sent too). An email flagged as disabled
+belongs to an account disabled with `user:disable`: neither `user:seed` nor
+`--reset-passwords` enables it back, so ask the user whether to run
+`node ace user:enable <email>`. To preview a run, add
 `--dry-run` to the commands of step 5: nothing is written.
 
 ## 5. Run locally

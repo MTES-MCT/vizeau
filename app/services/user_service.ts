@@ -3,6 +3,7 @@ import Territoire from '#models/territoire'
 import { userSeedsValidator } from '#validators/user_seed'
 import db from '@adonisjs/lucid/services/db'
 import { errors } from '@vinejs/vine'
+import { DateTime } from 'luxon'
 import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 
@@ -20,6 +21,17 @@ export type SeedUsersResult = {
   created: string[]
   // Emails already in the database: skipped, or updated (password included) with resetPasswords
   existing: string[]
+  // Among existing, the disabled accounts: updating them doesn't enable them back
+  disabled: string[]
+}
+
+// Result of disableUsers and enableUsers, as emails
+export type AccountsStatusChangeResult = {
+  // Accounts whose status changes (or would change, with dryRun)
+  changed: string[]
+  // Accounts that were already disabled (disableUsers) or enabled (enableUsers)
+  unchanged: string[]
+  notFound: string[]
 }
 
 // Changes to the territoires of a user. A territoire is referenced by its AAC code or its UUID.
@@ -35,6 +47,8 @@ export type TerritoiresChange = {
 export type TerritoiresChangeResult = {
   email: string
   userFound: boolean
+  // The account is disabled (user:disable): its territoires are kept for when it is enabled back
+  disabled: boolean
   attached: Territoire[]
   detached: Territoire[]
   // Territoires of the user once the changes are applied, ordered by code
@@ -107,6 +121,7 @@ export default class UserService {
     return {
       created: newUsers.map((user) => user.email),
       existing: [...existingEmails],
+      disabled: existingUsers.filter((user) => user.disabledAt).map((user) => user.email),
     }
   }
 
@@ -161,6 +176,7 @@ export default class UserService {
           results.push({
             email,
             userFound: false,
+            disabled: false,
             attached: [],
             detached: [],
             territoires: [],
@@ -191,6 +207,7 @@ export default class UserService {
         results.push({
           email,
           userFound: true,
+          disabled: user.disabledAt !== null,
           attached: pick(attachedIds),
           detached: pick(detachedIds),
           territoires: pick(finalIds),
@@ -251,11 +268,76 @@ export default class UserService {
   }
 
   /**
+   * Disables the accounts of the given emails: they can no longer log in, and their open sessions
+   * are closed on their next request by the auth middleware. Their "remember me" tokens are
+   * deleted, as they would log them back in. Their data and territoires are kept, so that
+   * enableUsers restores the accounts as they were. With dryRun, nothing is written.
+   */
+  async disableUsers(
+    emails: string[],
+    { dryRun = false }: { dryRun?: boolean } = {}
+  ): Promise<AccountsStatusChangeResult> {
+    const { users, notFound } = await this.findUsersByEmail(emails)
+    const toDisable = users.filter((user) => !user.disabledAt)
+
+    if (!dryRun && toDisable.length > 0) {
+      const ids = toDisable.map((user) => user.id)
+      await db.transaction(async (trx) => {
+        await User.query({ client: trx })
+          .whereIn('id', ids)
+          .update({ disabledAt: DateTime.now().toJSDate(), updatedAt: DateTime.now().toJSDate() })
+        await trx.from('remember_me_tokens').whereIn('tokenable_id', ids).delete()
+      })
+    }
+
+    return {
+      changed: toDisable.map((user) => user.email),
+      unchanged: users.filter((user) => user.disabledAt).map((user) => user.email),
+      notFound,
+    }
+  }
+
+  /**
+   * Enables back the accounts of the given emails. With dryRun, nothing is written.
+   */
+  async enableUsers(
+    emails: string[],
+    { dryRun = false }: { dryRun?: boolean } = {}
+  ): Promise<AccountsStatusChangeResult> {
+    const { users, notFound } = await this.findUsersByEmail(emails)
+    const toEnable = users.filter((user) => user.disabledAt)
+
+    if (!dryRun && toEnable.length > 0) {
+      await User.query()
+        .whereIn(
+          'id',
+          toEnable.map((user) => user.id)
+        )
+        .update({ disabledAt: null, updatedAt: DateTime.now().toJSDate() })
+    }
+
+    return {
+      changed: toEnable.map((user) => user.email),
+      unchanged: users.filter((user) => !user.disabledAt).map((user) => user.email),
+      notFound,
+    }
+  }
+
+  // Users of the given emails, compared in lowercase, and the emails that match no user
+  private async findUsersByEmail(emails: string[]): Promise<{ users: User[]; notFound: string[] }> {
+    const normalized = [...new Set(emails.map((email) => email.toLowerCase().trim()))]
+    const users = await User.query().whereIn('email', normalized).orderBy('email')
+    const found = new Set(users.map((user) => user.email))
+    return { users, notFound: normalized.filter((email) => !found.has(email)) }
+  }
+
+  /**
    * Generates a secure random password, hashes it, and saves it for the given user.
-   * Returns the plain-text generated password so the caller can display it.
+   * Returns the plain-text generated password so the caller can display it, and whether the
+   * account is disabled: resetting its password doesn't enable it back.
    * The plain-text password is never persisted anywhere in the application.
    */
-  async resetPassword(email: string): Promise<string> {
+  async resetPassword(email: string): Promise<{ password: string; disabled: boolean }> {
     const user = await User.findBy('email', email.toLowerCase().trim())
     if (!user) {
       throw new Error(`User with email "${email}" not found`)
@@ -267,6 +349,6 @@ export default class UserService {
     user.password = plainPassword
     await user.save()
 
-    return plainPassword
+    return { password: plainPassword, disabled: user.disabledAt !== null }
   }
 }
