@@ -252,15 +252,6 @@ export default function AacCaptages({ aacCode, installations }: AacCaptagesProps
     [installations]
   )
 
-  // Quand tous les points sont rattachés par la géographie, une phrase au-dessus de la liste
-  // le dit une fois pour toutes, plutôt qu'une mention sur chaque carte
-  const allRecroisement = useMemo(
-    () =>
-      installations.length > 0 &&
-      installations.every((installation) => getRecroisementMention(installation) !== null),
-    [installations]
-  )
-
   // Les filtres s'appliquent aux deux listes. La recherche porte aussi sur les captages
   // rattachés, pour qu'un captage rangé dans une installation soit trouvé par son nom.
   const query = searchQuery.toLowerCase()
@@ -278,6 +269,15 @@ export default function AacCaptages({ aacCode, installations }: AacCaptagesProps
 
   const filteredInstallations = installationsPrincipales.filter(matchesFilters)
   const filteredInstallationsAPart = installationsAPart.filter(matchesFilters)
+
+  // Quand tous les points affichés sont rattachés par la géographie, une phrase au-dessus de la
+  // liste le dit une fois pour toutes, plutôt qu'une mention sur chaque carte
+  const displayedInstallations = [...filteredInstallations, ...filteredInstallationsAPart]
+  const allRecroisement =
+    displayedInstallations.length > 0 &&
+    displayedInstallations.every(
+      (installation) => getRecroisementMention(installation) === RECROISEMENT_MENTIONS.recroisement
+    )
 
   const handleOptionChange = (updatedOption: OptionType<string>) => {
     setDeselectedTypes((prev) => {
