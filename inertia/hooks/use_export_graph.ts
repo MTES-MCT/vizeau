@@ -31,22 +31,43 @@ export function useExportGraph(
     if (showLegend && legend) {
       legend.display = true
 
-      // Pass 1: give the chart a lot of extra height so Chart.js lays out every
-      // legend item without clipping any of them, then read how much room it needed.
-      const extraLegendLayoutHeight = 2000
-      chart.resize(originalWidth, originalHeight + extraLegendLayoutHeight)
+      // Passe 1 : on donne beaucoup de place au graphique pour que Chart.js dispose toute la
+      // légende sans la rogner, puis on lit la place dont elle a eu besoin.
+      const extraLegendLayoutSize = 2000
+      chart.resize(originalWidth + extraLegendLayoutSize, originalHeight + extraLegendLayoutSize)
       chart.update('none')
-      const legendHeight = (chart as { legend?: { height?: number } }).legend?.height ?? 0
+      const {
+        width: legendWidth = 0,
+        height: legendBoxHeight = 0,
+        columnSizes = [],
+        options: legendOptions,
+      } = (
+        chart as {
+          legend?: {
+            width?: number
+            height?: number
+            columnSizes?: { height: number }[]
+            options?: { labels?: { padding?: number } }
+          }
+        }
+      ).legend ?? {}
 
-      // Pass 2: resize to fit the chart and the full legend, then redraw before capturing.
-      // A top/bottom legend stacks below the chart (heights add up); a left/right legend
-      // sits beside it (they share the available height, so take the larger of the two).
+      // Passe 2 : on redimensionne pour contenir le graphique et toute la légende.
+      // Une légende latérale est limitée à la moitié de la largeur du canvas et en reçoit toute la
+      // hauteur : sa hauteur utile est celle de ses colonnes.
       const isHorizontalLegend = legend.position === 'top' || legend.position === 'bottom'
+      const legendHeight = isHorizontalLegend
+        ? legendBoxHeight
+        : Math.max(0, ...columnSizes.map((column) => column.height)) +
+          (legendOptions?.labels?.padding ?? 0)
+      const exportWidth = isHorizontalLegend
+        ? originalWidth
+        : Math.max(originalWidth, legendWidth) + legendWidth
       const exportHeight = isHorizontalLegend
         ? originalHeight + legendHeight
         : Math.max(originalHeight, legendHeight)
 
-      chart.resize(originalWidth, exportHeight)
+      chart.resize(exportWidth, exportHeight)
       chart.update('none')
     }
 
