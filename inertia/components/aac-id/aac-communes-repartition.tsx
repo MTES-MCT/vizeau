@@ -1,108 +1,98 @@
-import { useMemo, forwardRef } from 'react'
-
-import { brightStringToColor } from '~/functions/colors'
+import { forwardRef, useMemo } from 'react'
+import type { Chart as ChartJS } from 'chart.js'
+import { orderBy } from 'lodash-es'
 import { fr } from '@codegouvfr/react-dsfr'
 
-import Doughnut from '~/ui/Charts/Doughnut'
-import LabeledProgressBar from '~/ui/LabeledProgressBar'
+import ChartFrame from '~/ui/Charts/ChartFrame'
+import { formatHectares } from '~/functions/surface'
+import AacRepartitionDoughnutTable, {
+  OTHER_COLOR,
+  type RepartitionItem,
+} from './aac-repartition-doughnut-table'
+import type { CommuneInfo } from '#types/aac'
+
+const DSFR_OPTIONS = fr.colors.getHex({ isDark: false }).options
+
+const COMMUNE_COLORS = [
+  DSFR_OPTIONS.blueFrance.sun113_625.default,
+  DSFR_OPTIONS.blueCumulus.main526.default,
+  DSFR_OPTIONS.greenMenthe.main548.default,
+  DSFR_OPTIONS.greenBourgeon.main640.default,
+  DSFR_OPTIONS.greenTilleulVerveine.main707.default,
+  DSFR_OPTIONS.yellowMoutarde.main679.default,
+  DSFR_OPTIONS.orangeTerreBattue.main645.default,
+  DSFR_OPTIONS.purpleGlycine.main494.default,
+  DSFR_OPTIONS.blueEcume.main400.default,
+]
+
+// Source à confirmer : reprise du prototype, non vérifiée
+const COMMUNES_SOURCE = 'Source : référentiel des AAC et découpage communal'
 
 export type AacCommunesRepartitionProps = {
   communes: {
     nb_communes: number
-    communes: Record<
-      string,
-      {
-        surface: number
-        code_insee: string
-        repartition: number
-      }
-    >
+    communes: Record<string, CommuneInfo>
   }
+  surface: number
+  onExport?: () => void
 }
 
-export default forwardRef<
-  import('chart.js').Chart<'doughnut'> | undefined,
-  AacCommunesRepartitionProps
->(function AacCommunesRepartition({ communes }: AacCommunesRepartitionProps, chartRef) {
-  const communeRepartitionItems = useMemo(() => {
-    const allCommunesPresent = Object.keys(communes.communes).length >= communes.nb_communes
+export default forwardRef<ChartJS<'doughnut'> | undefined, AacCommunesRepartitionProps>(
+  function AacCommunesRepartition({ communes, surface, onExport }, ref) {
+    const items = useMemo((): RepartitionItem[] => {
+      const sorted = orderBy(
+        Object.entries(communes.communes).map(([nom, info]) => ({ nom, ...info })),
+        'surface',
+        'desc'
+      )
+      return sorted.map((commune, index) => ({
+        id: commune.code_insee || commune.nom,
+        label: commune.nom,
+        surface: commune.surface,
+        color: COMMUNE_COLORS[index] ?? OTHER_COLOR,
+        cells: { insee: commune.code_insee },
+      }))
+    }, [communes])
 
-    const totalSurface = allCommunesPresent
-      ? Object.values(communes.communes).reduce((acc, { surface }) => acc + surface, 0)
-      : 0
+    // Les parts portent sur la somme des surfaces des communes
+    const total = items.reduce((sum, item) => sum + item.surface, 0)
+    const topCount = Math.min(items.length, COMMUNE_COLORS.length)
+    const topShare =
+      total > 0
+        ? (items.slice(0, topCount).reduce((sum, item) => sum + item.surface, 0) / total) * 100
+        : 0
 
-    return Object.entries(communes.communes).map(([nom, info]) => {
-      const repartition =
-        allCommunesPresent && totalSurface > 0
-          ? Number(((info.surface / totalSurface) * 100).toFixed(1))
-          : Number(info.repartition.toFixed(1))
-      return {
-        label: nom,
-        surface: info.surface,
-        repartition,
-        backgroundColor: brightStringToColor(nom),
-      }
-    })
-  }, [communes])
+    const title =
+      items.length > COMMUNE_COLORS.length
+        ? `Les ${topCount} communes les plus étendues couvrent ${Math.round(topShare)} % de l'AAC`
+        : items.length > 0
+          ? `${items[0].label} couvre ${Math.round((items[0].surface / total) * 100)} % de l'AAC`
+          : "Aucune commune renseignée pour l'AAC"
 
-  const communesChartItems = useMemo(() => {
-    const items = communeRepartitionItems.map(
-      ({ label, surface, repartition, backgroundColor }) => ({
-        label,
-        data: repartition,
-        tooltipValue: surface,
-        backgroundColor,
-      })
+    return (
+      <ChartFrame
+        title={title}
+        subtitle="Part de la surface de l'AAC par commune (hectares)"
+        source={COMMUNES_SOURCE}
+        onExport={onExport}
+        exportLabel="Télécharger le graphique"
+      >
+        <AacRepartitionDoughnutTable
+          ref={ref}
+          items={items}
+          total={total}
+          labelColumn="Commune"
+          extraColumns={[{ key: 'insee', label: 'INSEE' }]}
+          otherLabel={(count) => `Autres communes (${count})`}
+          countLabel={(count) => `${count} commune${count > 1 ? 's' : ''}`}
+          centerLabel={{ value: `${formatHectares(surface)} ha`, caption: "surface de l'AAC" }}
+          search={{
+            placeholder: 'Rechercher une commune ou un code INSEE',
+            matches: (item, query) =>
+              item.label.toLowerCase().includes(query) || item.id.toLowerCase().includes(query),
+          }}
+        />
+      </ChartFrame>
     )
-
-    if (communes.nb_communes > items.length) {
-      const totalRepartition = items.reduce((acc, { data }) => acc + data, 0)
-      const autresRepartition = Number(Math.max(0, 100 - totalRepartition).toFixed(1))
-
-      items.push({
-        label: 'Autres',
-        data: autresRepartition,
-        tooltipValue: Math.round(
-          (autresRepartition / 100) *
-            Object.values(communes.communes).reduce((acc, { surface }) => acc + surface, 0)
-        ),
-        backgroundColor: fr.colors.decisions.background.alt.blueFrance.default,
-      })
-    }
-    return items
-  }, [communes.nb_communes, communeRepartitionItems])
-
-  const communeProgressBarsItems = useMemo(() => {
-    return communeRepartitionItems.map(({ label, repartition, backgroundColor }, index) => ({
-      key: `${label}-${communes.communes[label]?.code_insee ?? index}`,
-      label,
-      value: repartition,
-      total: 100,
-      progressColor: backgroundColor,
-    }))
-  }, [communeRepartitionItems, communes.communes])
-
-  return (
-    <div className="flex w-full flex-wrap items-center gap-2">
-      <div className="min-h-[200px] h-full min-w-0 sm:min-w-[300px] flex-[1_1_250px] flex justify-center items-center">
-        <Doughnut ref={chartRef} chartItems={communesChartItems} unit="hectares" hideLegend />
-      </div>
-      <div className="min-w-0 sm:min-w-[300px] flex-1">
-        {communeProgressBarsItems.map((item) => (
-          <div key={item.key} className="w-full">
-            <LabeledProgressBar
-              label={item.label}
-              size="sm"
-
-              progressBarValues={{
-                value: item.value,
-                total: item.total,
-                progressColor: item.progressColor,
-              }}
-            />
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-})
+  }
+)

@@ -101,7 +101,7 @@ export default function AacLeftSidebar({ aac, millesime, mapRef }: AacLeftSideba
           >
             <div className="flex flex-col gap-2 items-end">
               <Notice title="Données issues du RPG 2024" className="w-full" />
-              <AacCulturesRepartition {...aac} />
+              <AacCulturesRepartition {...aac} framed={false} />
               <Button
                 priority="tertiary no outline"
                 iconId="fr-icon-arrow-right-line"
