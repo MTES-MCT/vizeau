@@ -6,6 +6,7 @@ import { Card } from '@codegouvfr/react-dsfr/Card'
 
 import MetasList from '~/ui/MetasList'
 import { formatDateFr } from '~/functions/date'
+import { useTimeZone } from '~/hooks/use_time_zone'
 export type ProjetsEnCoursProps = {
   projets: Data.Project[]
 }
@@ -19,6 +20,7 @@ function getNextStep(steps: Data.ProjectStep[]): Data.ProjectStep | undefined {
 }
 
 export default function ProjetsEnCours({ projets }: ProjetsEnCoursProps) {
+  const timeZone = useTimeZone()
   return (
     <SectionCard title="Projets en cours" size="small" actionLabel="Voir tous les projets">
       {projets.length > 0 ? (
@@ -54,7 +56,7 @@ export default function ProjetsEnCours({ projets }: ProjetsEnCoursProps) {
                         size="xs"
                         metas={[
                           {
-                            content: `${formatDateFr(updatedAt)}`,
+                            content: `${formatDateFr(updatedAt, timeZone)}`,
                             iconId: 'fr-icon-time-line',
                           },
                           ...(parcelles.length > 0

@@ -7,10 +7,12 @@ import { fr } from '@codegouvfr/react-dsfr'
 import { Button } from '@codegouvfr/react-dsfr/Button'
 import { LogEntryFormData } from '~/pages/journal/creation'
 import { getLogEntryTitle } from '~/functions/log_entries'
+import { useTimeZone } from '~/hooks/use_time_zone'
 import TruncatedText from '~/ui/TruncatedText'
 import { urlFor } from '~/client'
 
 export default function TaskEditionPage({ logEntry, exploitation, isCreator }: any) {
+  const timeZone = useTimeZone()
   const [inputValue, setInputValue] = useState('')
   const { data, setData, patch, resetAndClearErrors } = useForm<LogEntryFormData>({
     id: logEntry.id,
@@ -52,7 +54,9 @@ export default function TaskEditionPage({ logEntry, exploitation, isCreator }: a
               },
               {
                 label: (
-                  <TruncatedText maxStringLength={50}>{getLogEntryTitle(logEntry)}</TruncatedText>
+                  <TruncatedText maxStringLength={50}>
+                    {getLogEntryTitle(logEntry, timeZone)}
+                  </TruncatedText>
                 ),
                 linkProps: { href: `/exploitations/${exploitation.id}/journal/${logEntry.id}` },
               },

@@ -6,7 +6,7 @@ import { formatNumericDateFr } from '~/functions/date'
 
 export { severityColorMap }
 
-export function getProjectStepTitle(step: Data.ProjectStep): string {
+export function getProjectStepTitle(step: Data.ProjectStep, timeZone?: string): string {
   if (step.title) {
     return step.title
   }
@@ -17,7 +17,7 @@ export function getProjectStepTitle(step: Data.ProjectStep): string {
     return formatNumericDateFr(step.date)
   }
 
-  return step.createdAt ? formatNumericDateFr(step.createdAt) : ''
+  return step.createdAt ? formatNumericDateFr(step.createdAt, timeZone) : ''
 }
 
 export function getProjectStepDateDiffObject(

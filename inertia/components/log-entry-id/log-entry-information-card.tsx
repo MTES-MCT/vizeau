@@ -1,4 +1,5 @@
 import { formatDateFr } from '~/functions/date'
+import { useTimeZone } from '~/hooks/use_time_zone'
 import LabelInfo from '~/ui/LabelInfo'
 import SectionCard from '~/ui/SectionCard'
 import { fr } from '@codegouvfr/react-dsfr'
@@ -22,6 +23,7 @@ export default function LogEntryInformationCard({
   logEntry,
   exploitationId,
 }: LogEntryInformationCardProps) {
+  const timeZone = useTimeZone()
   const completeEntryLogModal = createModal({
     id: 'complete-entry-log-modal',
     isOpenedByDefault: false,
@@ -40,7 +42,7 @@ export default function LogEntryInformationCard({
         <LabelInfo
           icon="fr-icon-calendar-line"
           label="Date de création"
-          info={formatDateFr(logEntry.createdAt)}
+          info={formatDateFr(logEntry.createdAt, timeZone)}
         />
       </div>
       {logEntry.date && (

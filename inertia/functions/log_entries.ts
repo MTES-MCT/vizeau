@@ -19,7 +19,7 @@ export const severityColorMap: Record<
   success: fr.colors.decisions.text.default.info.default,
 }
 
-export function getLogEntryTitle(logEntry: Data.LogEntry): string {
+export function getLogEntryTitle(logEntry: Data.LogEntry, timeZone?: string): string {
   if (logEntry.title) {
     return logEntry.title
   }
@@ -30,7 +30,7 @@ export function getLogEntryTitle(logEntry: Data.LogEntry): string {
     return formatNumericDateFr(logEntry.date)
   }
 
-  return logEntry.createdAt ? formatNumericDateFr(logEntry.createdAt) : ''
+  return logEntry.createdAt ? formatNumericDateFr(logEntry.createdAt, timeZone) : ''
 }
 
 export function getLogEntryDateDiffObject(logEntry: Data.LogEntry): AdditionalInfosProps['alert'] {
