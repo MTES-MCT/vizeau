@@ -1,3 +1,4 @@
+import { fr } from '@codegouvfr/react-dsfr'
 import MetasList, { MetasListProps } from './index.js'
 
 const meta = {
@@ -7,6 +8,7 @@ const meta = {
   argTypes: {
     metas: { control: 'object' },
     size: { control: 'radio', options: ['sm', 'md'] },
+    color: { control: 'color' },
   },
   args: {
     metas: [
@@ -25,5 +27,24 @@ export const Défaut = {}
 export const PetiteTaille = {
   args: {
     size: 'sm',
+  },
+}
+
+export const Colorée = {
+  args: {
+    color: fr.colors.decisions.text.mention.grey.default,
+  },
+}
+
+export const AvecInfoBulle = {
+  args: {
+    metas: [
+      { content: 'Carcassonne (11)', iconId: 'fr-icon-government-line' },
+      {
+        content: 'Rattaché par position',
+        iconId: 'fr-icon-map-pin-2-line',
+        tooltip: "Lien avec l'AAC déduit de la position géographique.",
+      },
+    ],
   },
 }
