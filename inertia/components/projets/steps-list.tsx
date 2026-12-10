@@ -15,6 +15,8 @@ import {
   severityColorMap,
 } from '~/functions/project_steps'
 import { downloadCalendarEvent } from '~/functions/calendar'
+import { formatNumericDateFr } from '~/functions/date'
+import { useTimeZone } from '~/hooks/use_time_zone'
 
 const deleteStepModal = createModal({
   id: 'delete-project-step-modal',
@@ -32,6 +34,7 @@ export type StepsListProps = {
 }
 
 export default function StepsList({ steps, projectId }: StepsListProps) {
+  const timeZone = useTimeZone()
   const [stepToDelete, setStepToDelete] = useState<string>('')
   const [stepToComplete, setStepToComplete] = useState<string>('')
 
@@ -103,7 +106,7 @@ export default function StepsList({ steps, projectId }: StepsListProps) {
       <ListItem
         variant="compact"
         key={step.id}
-        title={getProjectStepTitle(step)}
+        title={getProjectStepTitle(step, timeZone)}
         linkProps={{ href: `/projets/${projectId}/etapes/${step.id}` }}
         tags={step.tags?.map((tag) => ({ label: tag.name })) || []}
         additionalInfos={step.date ? additionalInfos : undefined}
@@ -112,7 +115,7 @@ export default function StepsList({ steps, projectId }: StepsListProps) {
           ...(step.createdAt
             ? [
                 {
-                  content: `Créée le ${new Date(step.createdAt).toLocaleDateString()}`,
+                  content: `Créée le ${formatNumericDateFr(step.createdAt, timeZone)}`,
                   iconId: 'fr-icon-calendar-event-line',
                 },
               ]

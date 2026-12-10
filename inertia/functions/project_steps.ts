@@ -2,10 +2,11 @@ import { DateTime } from 'luxon'
 import type { Data } from '@generated/data'
 import { type AdditionalInfosProps } from '~/ui/ListItem'
 import { severityColorMap } from '~/functions/log_entries'
+import { formatNumericDateFr } from '~/functions/date'
 
 export { severityColorMap }
 
-export function getProjectStepTitle(step: Data.ProjectStep): string {
+export function getProjectStepTitle(step: Data.ProjectStep, timeZone?: string): string {
   if (step.title) {
     return step.title
   }
@@ -13,10 +14,10 @@ export function getProjectStepTitle(step: Data.ProjectStep): string {
     return step.note
   }
   if (step.date) {
-    return new Date(step.date).toLocaleDateString()
+    return formatNumericDateFr(step.date)
   }
 
-  return step.createdAt ? new Date(step.createdAt).toLocaleDateString() : ''
+  return step.createdAt ? formatNumericDateFr(step.createdAt, timeZone) : ''
 }
 
 export function getProjectStepDateDiffObject(
