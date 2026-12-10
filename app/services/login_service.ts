@@ -1,4 +1,5 @@
 import User from '#models/user'
+import AccountDisabledException from '#exceptions/account_disabled_exception'
 import limiter from '@adonisjs/limiter/services/main'
 
 // Protection contre le bruteforce du formulaire de connexion
@@ -12,6 +13,7 @@ export class LoginService {
    *
    * @throws errors.E_TOO_MANY_REQUESTS de @adonisjs/limiter si une limite est atteinte
    * @throws errors.E_INVALID_CREDENTIALS de @adonisjs/auth si les identifiants sont invalides
+   * @throws AccountDisabledException si les identifiants sont valides mais le compte désactivé
    */
   async attempt(email: string, password: string, ip: string): Promise<User> {
     await limiter.use({ requests: 20, duration: '1 min' }).consume(`login_ip_${ip}`)
@@ -26,6 +28,11 @@ export class LoginService {
     )
     if (error) {
       throw error
+    }
+
+    // Vérifié après le mot de passe, pour ne pas révéler l'état d'un compte à un tiers
+    if (user.disabledAt) {
+      throw new AccountDisabledException()
     }
 
     return user

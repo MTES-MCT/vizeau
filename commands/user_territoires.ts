@@ -53,21 +53,25 @@ export default class UserTerritoires extends BaseCommand {
       const results = await userService.updateTerritoires(changes, { dryRun })
       const prefix = this.dryRun ? '[DRY RUN] ' : ''
 
-      for (const { email, userFound, attached, detached, territoires, notFound } of results) {
+      for (const result of results) {
+        const { email, userFound, attached, detached, territoires, notFound } = result
         if (!userFound) {
           this.logger.error(`${prefix}User "${email}" not found`)
           this.exitCode = 1
           continue
         }
 
+        // A disabled account keeps its territoires, but they give it no access
+        const disabled = result.disabled ? ' (disabled)' : ''
+
         if (isShow) {
-          this.logger.info(`"${email}": ${territoires.length} territoire(s)`)
+          this.logger.info(`"${email}"${disabled}: ${territoires.length} territoire(s)`)
           for (const territoire of territoires) this.logger.log(`  ${this.label(territoire)}`)
           continue
         }
 
         this.logger.info(
-          `${prefix}"${email}": +${attached.length} -${detached.length}, ${territoires.length} territoire(s)`
+          `${prefix}"${email}"${disabled}: +${attached.length} -${detached.length}, ${territoires.length} territoire(s)`
         )
         for (const territoire of attached) {
           this.logger.log(`  ${this.colors.green('+')} ${this.label(territoire)}`)

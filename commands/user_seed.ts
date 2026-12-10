@@ -25,7 +25,7 @@ export default class UserSeed extends BaseCommand {
     try {
       const userService = new UserService()
       const users = await userService.readUserSeeds(this.file)
-      const { created, existing } = await userService.seedUsers(users, {
+      const { created, existing, disabled } = await userService.seedUsers(users, {
         resetPasswords: this.resetPasswords,
         dryRun: this.dryRun,
       })
@@ -42,6 +42,9 @@ export default class UserSeed extends BaseCommand {
             ? `${prefix}Update "${email}", password reset`
             : `${prefix}Skip "${email}": already exists (use --reset-passwords)`
         )
+      }
+      for (const email of disabled) {
+        this.logger.warning(`${prefix}"${email}" is disabled: it cannot log in until user:enable`)
       }
     } catch (error) {
       this.logger.error(error instanceof Error ? error.message : 'Failed to seed users')

@@ -228,7 +228,7 @@ export class LogEntryDocumentSchema extends BaseModel {
   declare logEntryId: string
   @column()
   declare name: string
-  @column()
+  @column({ columnName: 's3_key' })
   declare s3Key: string
   @column()
   declare sizeInBytes: number
@@ -366,7 +366,7 @@ export class ProjectStepDocumentSchema extends BaseModel {
   declare name: string
   @column()
   declare projectStepId: string
-  @column()
+  @column({ columnName: 's3_key' })
   declare s3Key: string
   @column()
   declare sizeInBytes: number
@@ -526,10 +526,12 @@ export class TerritoireSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'email', 'fullName', 'id', 'password', 'updatedAt'] as const
+  static $columns = ['createdAt', 'disabledAt', 'email', 'fullName', 'id', 'password', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column.dateTime()
+  declare disabledAt: DateTime | null
   @column()
   declare email: string
   @column()

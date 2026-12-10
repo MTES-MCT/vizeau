@@ -4,6 +4,7 @@ import { errors as limiterErrors } from '@adonisjs/limiter'
 import { EventLoggerService } from '#services/event_logger_service'
 import { LoginService } from '#services/login_service'
 import { loginValidator } from '#validators/session'
+import AccountDisabledException from '#exceptions/account_disabled_exception'
 import { inject } from '@adonisjs/core'
 
 const redirectAfterLogin = '/accueil'
@@ -25,6 +26,12 @@ export default class SessionController {
     // Try to authenticate via an existing session.
     try {
       const user = await auth.use('web').authenticate()
+
+      // Session ou jeton « Se souvenir de moi » d'un compte désactivé depuis : on la ferme
+      if (user.disabledAt) {
+        await auth.use('web').logout()
+        return inertia.render('login', {})
+      }
 
       this.eventLogger.logEvent({ userId: user.id, ...EVENTS.LOG_BACK })
 
@@ -56,6 +63,15 @@ export default class SessionController {
       return response.redirect().toIntendedRoute('accueil')
     } catch (error) {
       if (error instanceof errors.E_INVALID_CREDENTIALS) {
+        session.flash('error', {
+          message: error.message,
+          code: error.code,
+          context: 'login',
+        })
+        return response.redirect().back()
+      }
+
+      if (error instanceof AccountDisabledException) {
         session.flash('error', {
           message: error.message,
           code: error.code,

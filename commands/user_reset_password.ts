@@ -15,10 +15,13 @@ export default class UserResetPassword extends BaseCommand {
 
   async run() {
     try {
-      const newPassword = await new UserService().resetPassword(this.email)
+      const { password, disabled } = await new UserService().resetPassword(this.email)
       this.logger.success(`Password reset successfully for "${this.email}"`)
       // Display the generated password directly in stdout so it never ends up in application logs
-      this.logger.info(`New password: ${newPassword}`)
+      this.logger.info(`New password: ${password}`)
+      if (disabled) {
+        this.logger.warning('This account is disabled: it cannot log in until user:enable')
+      }
     } catch (error) {
       this.logger.error(error instanceof Error ? error.message : 'Failed to reset password')
       this.exitCode = 1
