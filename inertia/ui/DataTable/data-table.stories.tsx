@@ -23,8 +23,8 @@ const total = CULTURES.reduce((sum, [, surface]) => sum + surface, 0)
 
 const columns: DataTableProps['columns'] = [
   { key: 'label', label: 'Types de cultures' },
-  { key: 'surface', label: 'Surface (ha)', align: 'right', width: '110px' },
-  { key: 'part', label: 'Part', align: 'right', width: '70px' },
+  { key: 'surface', label: 'Surface (ha)', align: 'right' },
+  { key: 'part', label: 'Part', align: 'right' },
 ]
 
 function toRows(cultures: typeof CULTURES): DataTableProps['rows'] {
@@ -108,9 +108,9 @@ export const AvecLigneEnGras = {
 export const Triable = {
   args: {
     columns: [
-      { key: 'label', label: 'Types de cultures', sortable: true },
-      { key: 'surface', label: 'Surface (ha)', align: 'right', width: '145px', sortable: true },
-      { key: 'part', label: 'Part', align: 'right', width: '100px', sortable: true },
+      { key: 'label', label: 'Types de cultures' },
+      { key: 'surface', label: 'Surface (ha)', align: 'right', sortable: true },
+      { key: 'part', label: 'Part', align: 'right', sortable: true },
     ],
     rows: [
       ...toRows(CULTURES.slice(0, 6)),

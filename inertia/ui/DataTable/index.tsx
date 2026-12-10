@@ -95,28 +95,30 @@ export default function DataTable({
                       className={cellClassName(column, index)}
                       aria-sort={sort?.key === column.key ? sort.direction : undefined}
                     >
-                      {column.sortable ? (
-                        <div
-                          className={cx(
-                            'fr-cell--sort',
-                            column.align === 'right' && 'data-table__sort--right'
-                          )}
-                        >
-                          <span className="truncate">{column.label}</span>
-                          <button
-                            type="button"
-                            className="fr-btn fr-btn--sm fr-btn--sort"
-                            aria-sort={sort?.key === column.key ? sort.direction : undefined}
-                            onClick={() => toggleSort(column.key)}
+                      <div className={cellContentClassName(column)}>
+                        {column.sortable ? (
+                          <div
+                            className={cx(
+                              'fr-cell--sort',
+                              column.align === 'right' && 'data-table__sort--right'
+                            )}
                           >
-                            <span className="fr-sr-only">
-                              Trier par {column.label.toLowerCase()}
-                            </span>
-                          </button>
-                        </div>
-                      ) : (
-                        column.label
-                      )}
+                            <span>{column.label}</span>
+                            <button
+                              type="button"
+                              className="fr-btn fr-btn--sm fr-btn--sort"
+                              aria-sort={sort?.key === column.key ? sort.direction : undefined}
+                              onClick={() => toggleSort(column.key)}
+                            >
+                              <span className="fr-sr-only">
+                                Trier par {column.label.toLowerCase()}
+                              </span>
+                            </button>
+                          </div>
+                        ) : (
+                          column.label
+                        )}
+                      </div>
                     </th>
                   ))}
                   {renderActions && (
@@ -138,14 +140,16 @@ export default function DataTable({
                   >
                     {columns.map((column, index) => (
                       <td key={column.key} className={cellClassName(column, index)}>
-                        {index === 0 && row.color ? (
-                          <span className="flex items-center gap-2 min-w-0">
-                            <ColorSwatch color={row.color} />
-                            <span className="truncate">{row.cells[column.key]}</span>
-                          </span>
-                        ) : (
-                          row.cells[column.key]
-                        )}
+                        <div className={cellContentClassName(column)}>
+                          {index === 0 && row.color ? (
+                            <span className="flex items-center gap-2">
+                              <ColorSwatch color={row.color} />
+                              <span>{row.cells[column.key]}</span>
+                            </span>
+                          ) : (
+                            row.cells[column.key]
+                          )}
+                        </div>
                       </td>
                     ))}
                     {renderActions && (
@@ -162,6 +166,11 @@ export default function DataTable({
       </div>
     </div>
   )
+}
+
+// Le contenu est un bloc de largeur plafonnée : text-align ne suffit pas à l'aligner à droite
+function cellContentClassName(column: DataTableColumn) {
+  return cx('data-table__cell', column.align === 'right' && 'fr-ml-auto')
 }
 
 function sortValue(row: DataTableRow, key: string): string | number {

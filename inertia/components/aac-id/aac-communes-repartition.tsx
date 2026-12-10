@@ -82,7 +82,7 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacCommunesRepartitio
           items={items}
           total={total}
           labelColumn="Commune"
-          extraColumns={[{ key: 'insee', label: 'INSEE', width: '110px', sortable: true }]}
+          extraColumns={[{ key: 'insee', label: 'INSEE' }]}
           otherLabel={(count) => `Autres communes (${count})`}
           countLabel={(count) => `${count} commune${count > 1 ? 's' : ''}`}
           centerLabel={{ value: `${formatHectares(surface)} ha`, caption: "surface de l'AAC" }}

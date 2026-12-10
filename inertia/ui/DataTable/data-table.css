@@ -1,11 +1,13 @@
-.data-table table {
-  table-layout: fixed;
+/* Le tableau prend la largeur de ses colonnes, au lieu des 100 % du DSFR */
+.data-table .fr-table__content table {
+  width: auto;
 }
 
-.data-table th,
-.data-table td {
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* Une cellule ne sait pas plafonner sa largeur : c'est son contenu qui s'en charge */
+.data-table .data-table__cell {
+  width: max-content;
+  max-width: 200px;
+  white-space: normal;
 }
 
 .data-table .data-table__emphasis td {

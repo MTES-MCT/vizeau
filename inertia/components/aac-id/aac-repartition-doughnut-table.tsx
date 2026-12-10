@@ -119,10 +119,10 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
           ]
 
     const columns: DataTableColumn[] = [
-      { key: 'label', label: labelColumn, sortable: true },
+      { key: 'label', label: labelColumn },
       ...extraColumns,
-      { key: 'surface', label: 'Surface (ha)', align: 'right', width: '145px', sortable: true },
-      { key: 'part', label: 'Part', align: 'right', width: '100px', sortable: true },
+      { key: 'surface', label: 'Surface (ha)', align: 'right', sortable: true },
+      { key: 'part', label: 'Part', align: 'right', sortable: true },
     ]
 
     const activeRowId =
