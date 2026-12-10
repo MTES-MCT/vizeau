@@ -8,10 +8,14 @@ import { DuckDBInstance } from '@duckdb/node-api'
 import Exploitation from '#models/exploitation'
 import { ExploitationFactory } from '#database/factories/exploitation_factory'
 import { ParcelleFactory } from '#database/factories/parcelle_factory'
-import type { ExploitationService } from '#services/exploitation_service'
+import { ExploitationService } from '#services/exploitation_service'
 import { RpgDuckdbService } from '#services/rpg_duckdb_service'
 import { enlarge, RpgPacageService, type Bbox } from '#services/rpg_pacage_service'
-import type { TerritoireEmpriseService } from '#services/territoire_emprise_service'
+import { TerritoireEmpriseService } from '#services/territoire_emprise_service'
+import { TerritoireService } from '#services/territoire_service'
+import type { AacService } from '#services/aac_service'
+import { TerritoireFactory } from '#database/factories/territoire_factory'
+import { UserFactory } from '#database/factories/user_factory'
 
 /*
  * Parquet fictifs au format du projet rpg, autour d'une AAC :
@@ -61,6 +65,25 @@ function createService(bbox: Bbox | null = AAC_BBOX) {
     territoireEmpriseService,
     new TestRpgDuckdbService(),
     exploitationService
+  )
+}
+
+/**
+ * Service branché sur les vrais territoires et exploitations, pour tester le cloisonnement :
+ * seules les emprises des AAC, par code, sont fixées.
+ */
+function createScopedService(emprises: Record<string, Bbox>) {
+  const aacService = {
+    async getEmprisesByCode(codes: string[]) {
+      return Object.fromEntries(
+        codes.filter((code) => code in emprises).map((code) => [code, { bbox: emprises[code] }])
+      )
+    },
+  } as unknown as AacService
+  return new RpgPacageService(
+    new TerritoireEmpriseService(new TerritoireService(), aacService),
+    new TestRpgDuckdbService(),
+    new ExploitationService()
   )
 }
 
@@ -130,6 +153,28 @@ test.group('RpgPacageService', (group) => {
         ['1002', expected],
       ]
     )
+  })
+
+  test('ignores the exploitations that were deleted', async ({ assert }) => {
+    const deleted = await ExploitationFactory.merge({ isDeleted: true }).create()
+    await ParcelleFactory.merge({
+      year: 2024,
+      rpgId: '1002',
+      centroid: { x: 5.05, y: 45.05 },
+      exploitationId: deleted.id,
+    }).create()
+    const service = createService()
+
+    const result = await service.searchByPacage('user', 2024, '057000001')
+
+    assert.deepEqual(
+      result.status === 'found' && [
+        result.exploitation,
+        result.parcelles.map(({ exploitation }) => exploitation),
+      ],
+      [null, [null, null]]
+    )
+    assert.deepEqual(await service.getZoneExploitations('user', 2024), [])
   })
 
   test('reads a millésime other than the default one', async ({ assert }) => {
@@ -257,6 +302,74 @@ test.group('RpgPacageService', (group) => {
         ['Petite ferme', ['2003']],
       ]
     )
+  })
+
+  test('only gives a user the RPG around the AAC of their active territoires', async ({
+    assert,
+  }) => {
+    const aacB: Bbox = [2.0, 48.0, 2.1, 48.1]
+    const service = createScopedService({ 'AAC-A': AAC_BBOX, 'AAC-B': aacB, 'AAC-C': AAC_BBOX })
+    const [territoireA, territoireB] = await TerritoireFactory.merge([
+      { code: 'AAC-A' },
+      { code: 'AAC-B' },
+    ]).createMany(2)
+    // Territoire inactif sur la même AAC que le territoire A
+    const inactif = await TerritoireFactory.merge({ code: 'AAC-C' }).apply('inactive').create()
+    const [userA, userB, userInactif, userSansTerritoire] = await UserFactory.createMany(4)
+    await userA.related('territoires').attach([territoireA.id])
+    await userB.related('territoires').attach([territoireB.id])
+    await userInactif.related('territoires').attach([inactif.id])
+    const exploitation = await ExploitationFactory.create()
+    await exploitation.related('territoires').attach([territoireA.id])
+    const exploitationId = exploitation.id
+    await ParcelleFactory.merge([
+      { year: 2024, rpgId: '1001', centroid: { x: 5.02, y: 45.02 }, exploitationId },
+      { year: 2024, rpgId: '1004', centroid: { x: 5.08, y: 45.08 }, exploitationId },
+    ]).createMany(2)
+
+    /** Tout ce que l'éditeur de parcelles peut demander sur l'AAC du territoire A. */
+    const searchAacA = async (userId: string) => {
+      const pacage = await service.searchByPacage(userId, 2024, '057000001')
+      const parcelleA = await service.searchByParcelle(userId, 2024, '1004', { x: 5.08, y: 45.08 })
+      return {
+        pacage: pacage.status,
+        parcelle: parcelleA.status,
+        emprise: await service.getEmprisePacages(userId, 2024, AAC_BBOX),
+        exploitation: await service.getExploitationPacages(userId, 2024, exploitation.id),
+        zoneExploitations: await service.getZoneExploitations(userId, 2024),
+      }
+    }
+
+    const own = await searchAacA(userA.id)
+    assert.equal(own.pacage, 'found')
+    assert.equal(own.parcelle, 'found')
+    assert.lengthOf(own.emprise.pacages, 2)
+    assert.deepEqual(
+      own.exploitation?.pacages.map(({ pacage }) => pacage),
+      ['057000001', '057000002']
+    )
+    assert.deepEqual(
+      own.zoneExploitations.map(({ id }) => id),
+      [exploitation.id]
+    )
+
+    assert.deepEqual(await service.getZone(userB.id), [enlarge(aacB, 10)])
+    const others = { userB, userInactif, userSansTerritoire }
+    for (const [label, user] of Object.entries(others)) {
+      assert.deepEqual(
+        await searchAacA(user.id),
+        {
+          pacage: 'outsideZone',
+          parcelle: 'outsideZone',
+          emprise: { pacages: [], horsZone: 'all' },
+          exploitation: null,
+          zoneExploitations: [],
+        },
+        label
+      )
+    }
+    assert.deepEqual(await service.getZone(userInactif.id), [])
+    assert.deepEqual(await service.getZone(userSansTerritoire.id), [])
   })
 })
 

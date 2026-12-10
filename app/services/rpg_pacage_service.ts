@@ -201,9 +201,9 @@ export class RpgPacageService {
   }
 
   /**
-   * Exploitations Viz'Eau qui ont des parcelles dans la zone de l'utilisateur pour ce millésime,
-   * avec ces parcelles, repérées par leur centroïde : de quoi colorer la carte par exploitation
-   * et nommer l'exploitation d'une parcelle survolée. Les plus grandes d'abord.
+   * Exploitations Viz'Eau, non supprimées, qui ont des parcelles dans la zone de l'utilisateur
+   * pour ce millésime, avec ces parcelles, repérées par leur centroïde : de quoi colorer la carte
+   * par exploitation et nommer l'exploitation d'une parcelle survolée. Les plus grandes d'abord.
    */
   async getZoneExploitations(userId: string, millesime: number): Promise<RpgZoneExploitation[]> {
     const zone = await this.getZone(userId)
@@ -211,7 +211,7 @@ export class RpgPacageService {
 
     const parcelles = await Parcelle.query()
       .where('year', millesime)
-      .whereNotNull('exploitationId')
+      .whereHas('exploitation', (query) => query.where('isDeleted', false))
       .whereNotNull('rpgId')
       .where((query) => {
         for (const [west, south, east, north] of zone) {
@@ -339,7 +339,10 @@ export class RpgPacageService {
     return pacages
   }
 
-  /** Ajoute à chaque parcelle l'exploitation Viz'Eau à laquelle elle est rattachée. */
+  /**
+   * Ajoute à chaque parcelle l'exploitation Viz'Eau, non supprimée, à laquelle elle est
+   * rattachée.
+   */
   private async withExploitations(
     millesime: number,
     parcelles: ParquetParcelle[]
@@ -350,7 +353,7 @@ export class RpgPacageService {
         'rpgId',
         parcelles.map(({ rpgId }) => rpgId)
       )
-      .whereNotNull('exploitationId')
+      .whereHas('exploitation', (query) => query.where('isDeleted', false))
       .preload('exploitation', (query) => query.select('id', 'name'))
     const byRpgId = new Map<string, RpgExploitation>(
       rattachees.map(({ rpgId, exploitation }) => [
