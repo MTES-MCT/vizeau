@@ -24,7 +24,7 @@ test.group('User seeder', (group) => {
     await runSeeder()
 
     const admin = await User.findByOrFail('email', Env.get('ADMIN_EMAIL'))
-    assert.isTrue(await hash.verify(admin.password, Env.get('ADMIN_PASSWORD')))
+    assert.isTrue(await hash.verify(admin.password, Env.get('ADMIN_PASSWORD').release()))
     assert.exists(await User.findBy('email', TEST_USER_EMAIL))
   })
 

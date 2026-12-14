@@ -63,7 +63,7 @@ const MEMORY_LIMIT = '256MB'
 export class ParcelleRpgIdService {
   /**
    * Calcule l'identifiant stable des parcelles du millésime qui n'ont pas encore été migrées.
-   * `parquet` est un chemin local ou une URL s3://, lue avec la clé AAC_FILES_S3_*.
+   * `parquet` est un chemin local ou une URL s3://, lue avec la clé S3_*.
    */
   async match(millesime: number, parquet: string): Promise<RpgIdMatching> {
     const parcelles = await Parcelle.query()

@@ -126,7 +126,7 @@ node ace parcelles:rpg-id 2024 s3://vizeau-data/rpg/parquet-2026-11-20/2024/parc
 node ace parcelles:rpg-id 2024 s3://vizeau-data/rpg/parquet-2026-11-20/2024/parcelles.parquet --apply
 ```
 
-Le second argument est le `parcelles.parquet` du millésime, pris dans la livraison dont les tuiles sont dans `RPG_PMTILES_URL` (`rpg/parquet-<date>/<millésime>/` du bucket `vizeau-data`). Ce fichier est privé : la commande le lit avec la clé `AAC_FILES_S3_*`, qui doit y avoir accès. Sinon, on le télécharge et on donne son chemin local.
+Le second argument est le `parcelles.parquet` du millésime, pris dans la livraison dont les tuiles sont dans `RPG_PMTILES_URL` (`rpg/parquet-<date>/<millésime>/` du bucket `vizeau-data`). Ce fichier est privé : la commande le lit avec la clé `S3_*`, qui doit y avoir accès. Sinon, on le télécharge et on donne son chemin local.
 
 Sur Scalingo, la commande demande un conteneur L (1 Go) : elle est tuée dans un conteneur M.
 
@@ -152,7 +152,7 @@ node ace parcelles:reprise 2024 2025 --apply
 
 D'un millésime à l'autre, l'identifiant des parcelles change, et elles peuvent être redessinées, découpées, regroupées ou déclarées par un autre PACAGE. Pour chaque exploitation, la commande prend les PACAGE de ses parcelles du premier millésime. Elle garde, dans le second, les parcelles de ces PACAGE qui recouvrent ses anciennes parcelles : au moins pour moitié sur elles, ou contenant au moins la moitié de l'une d'elles (parcelle agrandie ou regroupée). La culture n'entre pas en compte : elle change avec la rotation.
 
-La commande lit les `parcelles.parquet` des deux millésimes dans `RPG_PARQUET_URL`, avec la clé `AAC_FILES_S3_*`. Les deux millésimes doivent faire partie de `RPG_MILLESIMES`. Pour lire une copie locale des Parquet :
+La commande lit les `parcelles.parquet` des deux millésimes dans `RPG_PARQUET_URL`, avec la clé `S3_*`. Les deux millésimes doivent faire partie de `RPG_MILLESIMES`. Pour lire une copie locale des Parquet :
 
 ```bash
 RPG_PARQUET_URL=/chemin/des/parquet node ace parcelles:reprise 2024 2025
