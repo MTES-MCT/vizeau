@@ -90,13 +90,24 @@ function PublicHeroContent() {
         <strong>aider animateurs, agriculteurs et État</strong> à agir en amont pour{' '}
         <strong>la qualité de l'eau </strong> que nous boirons demain.
       </p>
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1">
         <div className="flex gap-4">
-          <Button linkProps={{ href: 'mailto:vizeau@beta.gouv.fr' }}>Demander un accès</Button>
+          <Button
+            iconId="fr-icon-notification-3-line"
+            linkProps={{
+              href: 'https://grist.numerique.gouv.fr/o/vizeau/forms/iRtoqLA56ibKoHuZ53frcC/110',
+              target: '_blank',
+              rel: 'noopener noreferrer',
+              title: 'Me prévenir à l’ouverture - nouvelle fenêtre',
+            }}
+            className="after:hidden!"
+          >
+            Me prévenir à l'ouverture
+          </Button>
         </div>
         <div className="fr-text--sm fr-mt-1v">
-          <span className="fr-icon-lock-unlock-line fr-icon--sm fr-mr-1w" />
-          Accès réservé aux agents habilités
+          Ouverture en janvier 2027 : inscrivez-vous dès maintenant pour être prévenu de
+          l'ouverture.
         </div>
       </div>
     </div>
