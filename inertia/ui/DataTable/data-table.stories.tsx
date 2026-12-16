@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fr } from '@codegouvfr/react-dsfr'
 import { getCultureColorByLabel } from '~/functions/cultures_group'
 import MoreButton from '~/ui/MoreButton'
+import Sparkline from '~/ui/Charts/Sparkline'
 import DataTable, { DataTableProps } from './index'
 
 const CULTURES: [string, number][] = [
@@ -73,6 +74,11 @@ const meta = {
       description: 'Contenu de la colonne d’actions, fixée à droite.',
     },
     actionsLabel: { control: 'text', description: 'Libellé (masqué) de la colonne d’actions.' },
+    renderDetail: {
+      control: false,
+      description: 'Contenu affiché sous la ligne au clic. Une seule ligne est ouverte à la fois.',
+    },
+    detailLabel: { control: false, description: 'Libellé (masqué) du bouton qui déplie la ligne.' },
   },
   args: {
     columns,
@@ -143,6 +149,21 @@ export const AvecActions = {
             onClick: () => {},
           },
         ]}
+      />
+    ),
+  },
+}
+
+export const LignesDépliables = {
+  args: {
+    actionsLabel: 'Évolution',
+    detailLabel: (row: DataTableProps['rows'][number]) => `Courbe d’évolution : ${row.id}`,
+    renderDetail: (row: DataTableProps['rows'][number]) => (
+      <Sparkline
+        label={row.id}
+        color={row.color ?? ''}
+        years={[2020, 2021, 2022, 2023, 2024]}
+        values={[120, 110, 104, 99, 96]}
       />
     ),
   },

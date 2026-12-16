@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { Fragment, useId, useState, type MouseEvent, type ReactNode } from 'react'
 import { cx } from '@codegouvfr/react-dsfr/tools/cx'
 import ColorSwatch from '~/ui/ColorSwatch'
 
@@ -35,6 +35,8 @@ export type DataTableProps = {
   // Ajoute une dernière colonne, toujours fixée à droite
   renderActions?: (row: DataTableRow) => ReactNode
   actionsLabel?: string
+  renderDetail?: (row: DataTableRow) => ReactNode
+  detailLabel?: (row: DataTableRow) => string
 }
 
 export default function DataTable({
@@ -47,8 +49,13 @@ export default function DataTable({
   onRowHover,
   renderActions,
   actionsLabel = 'Actions',
+  renderDetail,
+  detailLabel = () => 'Afficher le détail',
 }: DataTableProps) {
   const [sort, setSort] = useState<DataTableSort | null>(defaultSort ?? null)
+  const [expandedRowId, setExpandedRowId] = useState<string | null>(null)
+  const detailId = useId()
+  const hasActionsColumn = Boolean(renderActions || renderDetail)
   const scrollable = rows.length > SCROLL_THRESHOLD
   const cellClassName = (column: DataTableColumn, index: number) =>
     cx(
@@ -61,6 +68,13 @@ export default function DataTable({
       if (current?.key !== key) return { key, direction: 'ascending' }
       return current.direction === 'ascending' ? { key, direction: 'descending' } : null
     })
+
+  const toggleDetail = (id: string) => setExpandedRowId((current) => (current === id ? null : id))
+
+  const handleRowClick = (event: MouseEvent, id: string) => {
+    if ((event.target as HTMLElement).closest('a, button, input')) return
+    toggleDetail(id)
+  }
 
   const sortedRows = sort ? sortRows(rows, sort.key, sort.direction) : rows
 
@@ -109,7 +123,7 @@ export default function DataTable({
                       </div>
                     </th>
                   ))}
-                  {renderActions && (
+                  {hasActionsColumn && (
                     <th
                       scope="col"
                       className="fr-cell--fixed data-table__fixed-end data-table__actions-col"
@@ -120,36 +134,67 @@ export default function DataTable({
                 </tr>
               </thead>
               <tbody>
-                {sortedRows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className={cx(
-                      row.emphasis && 'data-table__emphasis',
-                      activeRowId === row.id && 'data-table__active'
-                    )}
-                    onMouseEnter={onRowHover ? () => onRowHover(row.id) : undefined}
-                  >
-                    {columns.map((column, index) => (
-                      <td key={column.key} className={cellClassName(column, index)}>
-                        <div className={cellContentClassName(column)}>
-                          {index === 0 && row.color ? (
-                            <span className="flex items-center gap-2">
-                              <ColorSwatch color={row.color} />
-                              <span>{row.cells[column.key]}</span>
-                            </span>
-                          ) : (
-                            row.cells[column.key]
-                          )}
-                        </div>
-                      </td>
-                    ))}
-                    {renderActions && (
-                      <td className="fr-cell--fixed fr-cell--right data-table__fixed-end data-table__actions">
-                        {renderActions(row)}
-                      </td>
-                    )}
-                  </tr>
-                ))}
+                {sortedRows.map((row) => {
+                  const expanded = renderDetail && expandedRowId === row.id
+                  return (
+                    <Fragment key={row.id}>
+                      <tr
+                        className={cx(
+                          row.emphasis && 'data-table__emphasis',
+                          (activeRowId === row.id || expanded) && 'data-table__active',
+                          renderDetail && 'cursor-pointer'
+                        )}
+                        onMouseEnter={onRowHover ? () => onRowHover(row.id) : undefined}
+                        onClick={
+                          renderDetail ? (event) => handleRowClick(event, row.id) : undefined
+                        }
+                      >
+                        {columns.map((column, index) => (
+                          <td key={column.key} className={cellClassName(column, index)}>
+                            <div className={cellContentClassName(column)}>
+                              {index === 0 && row.color ? (
+                                <span className="flex items-center gap-2">
+                                  <ColorSwatch color={row.color} />
+                                  <span>{row.cells[column.key]}</span>
+                                </span>
+                              ) : (
+                                row.cells[column.key]
+                              )}
+                            </div>
+                          </td>
+                        ))}
+                        {hasActionsColumn && (
+                          <td className="fr-cell--fixed fr-cell--right data-table__fixed-end data-table__actions">
+                            {renderActions?.(row)}
+                            {renderDetail && (
+                              <button
+                                type="button"
+                                className={cx(
+                                  'fr-btn fr-btn--tertiary-no-outline fr-btn--sm',
+                                  expanded ? 'fr-icon-arrow-up-s-line' : 'fr-icon-arrow-down-s-line'
+                                )}
+                                aria-expanded={expanded}
+                                aria-controls={expanded ? detailId : undefined}
+                                onClick={() => toggleDetail(row.id)}
+                              >
+                                {detailLabel(row)}
+                              </button>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                      {expanded && (
+                        <tr id={detailId} className="data-table__detail">
+                          <td colSpan={columns.length + 1}>
+                            <div className="data-table__detail-content fr-px-3v fr-py-2v">
+                              {renderDetail(row)}
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  )
+                })}
               </tbody>
             </table>
           </div>

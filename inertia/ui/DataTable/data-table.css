@@ -9,9 +9,25 @@
   font-weight: 700;
 }
 
-.data-table tbody tr:hover td,
+.data-table tbody tr:not(.data-table__detail):hover td,
 .data-table .data-table__active td {
   background-color: var(--background-default-grey-hover);
+}
+
+/* Le détail garde la largeur visible du tableau, même quand celui-ci défile horizontalement */
+.data-table .fr-table__container {
+  container-type: inline-size;
+}
+
+.data-table .data-table__detail td {
+  padding: 0;
+  white-space: normal;
+}
+
+.data-table .data-table__detail-content {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
 }
 
 /* Le DSFR ne fixe une colonne qu'à gauche */

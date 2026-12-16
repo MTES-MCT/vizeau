@@ -4,8 +4,9 @@ import { maxBy, orderBy, uniq } from 'lodash-es'
 import ChartFrame from '~/ui/Charts/ChartFrame'
 import YearRangeFilter from '~/ui/YearRangeFilter'
 import { useYearRange } from '~/hooks/use_year_range'
+import Sparkline from '~/ui/Charts/Sparkline'
 import SparklineCard from '~/ui/Charts/SparklineCard'
-import DataTable, { type DataTableColumn } from '~/ui/DataTable'
+import DataTable, { type DataTableColumn, type DataTableRow } from '~/ui/DataTable'
 import EmptyPlaceholder from '~/ui/EmptyPlaceholder'
 import { getCultureColorByLabel } from '~/functions/cultures_group'
 import { formatHectares } from '~/functions/surface'
@@ -102,6 +103,11 @@ export default function AacCulturesEvolution({
     },
   }))
 
+  const renderSparkline = (row: DataTableRow) => {
+    const serie = rest.find(({ label }) => label === row.id)
+    return serie && <Sparkline {...serie} years={periodYears} />
+  }
+
   return (
     <div className="flex flex-col gap-4">
       {yearFilter}
@@ -150,6 +156,9 @@ export default function AacCulturesEvolution({
               rows={rows}
               caption={`Autres cultures, surfaces en hectares, ${span}`}
               stickyFirstColumn
+              actionsLabel="Courbe d'évolution"
+              detailLabel={(row) => `Courbe d'évolution : ${row.id}`}
+              renderDetail={hasPeriod ? renderSparkline : undefined}
             />
           </div>
         )}
