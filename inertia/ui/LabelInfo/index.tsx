@@ -6,8 +6,9 @@ export type LabelInfoProps = {
   label?: string
   info?: string | React.ReactNode
   size?: 'xs' | 'sm' | 'md'
+  color?: string
 }
-export default function LabelInfo({ icon, label, info, size = 'md' }: LabelInfoProps) {
+export default function LabelInfo({ icon, label, info, size = 'md', color }: LabelInfoProps) {
   const isStringInfo = typeof info === 'string'
   const labelText = info && label ? label + ' : ' : label
 
@@ -16,7 +17,7 @@ export default function LabelInfo({ icon, label, info, size = 'md' }: LabelInfoP
       {icon && (
         <span
           className={`${icon} fr-icon--${size} fr-mr-1v flex-shrink-0`}
-          style={{ color: fr.colors.decisions.text.actionHigh.blueFrance.default }}
+          style={{ color: color ?? fr.colors.decisions.text.actionHigh.blueFrance.default }}
           aria-hidden="true"
         />
       )}
@@ -44,6 +45,7 @@ export default function LabelInfo({ icon, label, info, size = 'md' }: LabelInfoP
               className={`fr-text--${size} fr-mb-0 whitespace-nowrap`}
               style={{
                 fontWeight: info ? 800 : 500,
+                color,
               }}
             >
               {labelText}
