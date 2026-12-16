@@ -134,22 +134,13 @@ export default function AacAgricultureSection({
           />
         </div>
 
-        <SmallSection
-          title="Répartition des types de cultures"
-          iconId="fr-icon-seedling-line"
-          priority="secondary"
-          actionLabel="Exporter le graphique"
-          actionIcon="fr-icon-download-line"
-          handleAction={handleExportCulturesGraph}
-          hasBorder
-        >
-          <AacCulturesRepartition
-            surface_agricole_ppe={surface_agricole_ppe}
-            surface_agricole_ppr={surface_agricole_ppr}
-            surface_agricole_utile={surface_agricole_utile}
-            ref={culturesChartRef}
-          />
-        </SmallSection>
+        <AacCulturesRepartition
+          surface_agricole_ppe={surface_agricole_ppe}
+          surface_agricole_ppr={surface_agricole_ppr}
+          surface_agricole_utile={surface_agricole_utile}
+          ref={culturesChartRef}
+          onExport={handleExportCulturesGraph}
+        />
 
         <div id="evolution-cultures">
           <SmallSection

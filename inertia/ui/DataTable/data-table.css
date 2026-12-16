@@ -1,0 +1,64 @@
+/* Le tableau prend la largeur de ses colonnes, au lieu des 100 % du DSFR */
+.data-table .fr-table__content table {
+  width: auto;
+}
+
+/* Une cellule ne sait pas plafonner sa largeur : c'est son contenu qui s'en charge */
+.data-table .data-table__cell {
+  width: max-content;
+  max-width: 200px;
+  white-space: normal;
+}
+
+.data-table .data-table__emphasis td {
+  font-weight: 700;
+}
+
+.data-table tbody tr:hover td,
+.data-table .data-table__active td {
+  background-color: var(--background-default-grey-hover);
+}
+
+/* Le DSFR ne fixe une colonne qu'à gauche */
+.data-table .data-table__fixed-end {
+  left: auto;
+  right: 0;
+}
+
+.data-table__container--scroll {
+  max-height: 355px;
+  overscroll-behavior: contain;
+}
+
+.data-table__container--scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.data-table__container--scroll thead th.fr-cell--fixed {
+  z-index: 3;
+}
+
+.data-table .fr-cell--sort .fr-btn--sort {
+  flex-shrink: 0;
+  margin-left: 0.25rem;
+  box-shadow: none;
+}
+
+.data-table .data-table__sort--right {
+  justify-content: flex-end;
+}
+
+.data-table .data-table__actions-col {
+  width: 3.5rem;
+}
+
+.data-table .data-table__actions {
+  padding: 0 0.25rem;
+}
+
+.data-table .fr-cell--sort .fr-btn--sort::before {
+  --icon-size: 0.75rem;
+  margin-right: 0;
+}
