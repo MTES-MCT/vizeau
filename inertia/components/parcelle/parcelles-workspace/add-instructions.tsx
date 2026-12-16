@@ -20,14 +20,11 @@ const PACAGE_METHOD: Method<MethodValue> = {
   iconId: 'fr-icon-hashtag',
 }
 
-const UPCOMING_METHODS: Method<MethodValue>[] = [
-  {
-    value: 'coordonnees',
-    label: 'Coordonnées',
-    iconId: 'fr-icon-map-pin-2-line',
-    isUpcoming: true,
-  },
-]
+const COORDONNEES_METHOD: Method<MethodValue> = {
+  value: 'coordonnees',
+  label: 'Coordonnées',
+  iconId: 'fr-icon-map-pin-2-line',
+}
 
 /**
  * La méthode « Exploitations » n'est proposée que si l'écran fournit des exploitations. La
@@ -40,7 +37,7 @@ export const getMethods = (
   CARTE_METHOD,
   ...(hasExploitations ? [EXPLOITATIONS_METHOD] : []),
   { ...PACAGE_METHOD, isUpcoming: !isPacageSearchAvailable },
-  ...UPCOMING_METHODS,
+  COORDONNEES_METHOD,
 ]
 
 export default function AddInstructions({

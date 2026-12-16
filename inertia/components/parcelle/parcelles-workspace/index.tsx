@@ -10,6 +10,7 @@ import AddInstructions, {
   getMethods,
   MethodValue,
 } from '~/components/parcelle/parcelles-workspace/add-instructions'
+import CoordonneesMethod from '~/components/parcelle/parcelles-workspace/coordonnees-method'
 import ExploitationsMethod from '~/components/parcelle/parcelles-workspace/exploitations-method'
 import { usePacageSearchAvailable } from '~/components/parcelle/parcelles-workspace/pacage_search'
 import PacageMethod from '~/components/parcelle/parcelles-workspace/pacage-method'
@@ -44,6 +45,7 @@ import {
   type AddedPacage,
   usePacagesDraft,
 } from '~/components/parcelle/parcelles-workspace/use_pacages_draft'
+import { useCoordonneesSearch } from '~/components/parcelle/parcelles-workspace/use_coordonnees_search'
 import { useSelectionPacages } from '~/components/parcelle/parcelles-workspace/use_selection_pacages'
 import { useZoneExploitations } from '~/components/parcelle/parcelles-workspace/use_zone_exploitations'
 import { useParcellesDraft } from '~/components/parcelle/parcelles-workspace/use_parcelles_draft'
@@ -65,6 +67,7 @@ const METHOD_GROUP_BY: Partial<Record<MethodValue, GroupBy>> = {
   carte: 'toutes',
   exploitations: 'exploitations',
   pacage: 'pacage',
+  coordonnees: 'toutes',
 }
 
 export type ParcellesWorkspaceProps = {
@@ -211,6 +214,7 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
     draft.resetDraft()
     exploitations.reset()
     pacages.reset()
+    coordonnees.reset()
     closeFiche()
     setMillesime(defaultMillesime)
   }, [isOpen])
@@ -218,6 +222,7 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
   const handleMillesimeChange = (newMillesime: string) => {
     // Les identifiants des parcelles changent d'un millésime à l'autre
     closeFiche()
+    coordonnees.cancel()
     setMillesime(newMillesime)
     props.onMillesimeChange?.(newMillesime)
   }
@@ -226,6 +231,7 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
   const handleMethodChange = (newMethod: MethodValue) => {
     setMethod(newMethod)
     closeFiche()
+    coordonnees.cancel()
     const methodGroupBy = METHOD_GROUP_BY[newMethod]
     if (methodGroupBy) {
       setPanelTab('selection')
@@ -244,6 +250,23 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
       .join(', ')
     showFlashToasts({ success: { message: `Parcelle ajoutée à la sélection : ${details}` } })
   }
+
+  const coordonnees = useCoordonneesSearch({
+    millesime,
+    findParcelleAt: async (point) => {
+      if (!mapRef.current) throw new Error('Carte non chargée')
+      return mapRef.current.findParcelleAt(point)
+    },
+    isUnavailable: (rpgId) => unavailableIds.has(rpgId),
+    onFound: (parcelle) => {
+      if (selectedIds.has(parcelle.rpgId)) {
+        showFlashToasts({ info: { message: 'Cette parcelle est déjà dans la sélection.' } })
+      } else {
+        addParcelle(parcelle)
+      }
+      openFiche(parcelle)
+    },
+  })
 
   // Une parcelle cliquée sur la carte est ajoutée et sa fiche s'ouvre. Déjà sélectionnée, elle
   // le reste : on la retire explicitement, depuis la fiche.
@@ -352,6 +375,11 @@ export default function ParcellesWorkspace(props: ParcellesWorkspaceProps) {
                 onShowPacage={showPacage}
                 onRetry={() => pacages.lookupParcelle(ficheParcelle)}
                 onClose={closeFiche}
+              />
+            ) : method === 'coordonnees' ? (
+              <CoordonneesMethod
+                coordonnees={coordonnees}
+                isPacageSearchAvailable={isPacageSearchAvailable}
               />
             ) : method === 'pacage' ? (
               <PacageMethod pacages={pacages} />
