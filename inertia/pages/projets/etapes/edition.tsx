@@ -11,12 +11,14 @@ import ProjectStepForm from '~/components/projets/form/project-step-form'
 import ProjectStepTagSelector from '~/components/projets/form/project-step-tag-selector'
 import type { ProjectStepFormData } from '~/pages/projets/etapes/creation'
 import { getProjectStepTitle } from '~/functions/project_steps'
+import { useTimeZone } from '~/hooks/use_time_zone'
 import SmallSection from '~/ui/SmallSection'
 import ProjectStepDocumentList from '~/components/projets/project-step-document-list'
 import { useRef } from 'react'
 import { urlFor } from '~/client'
 
 export default function ProjectStepEditionPage({ projet, step }: any) {
+  const timeZone = useTimeZone()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [tagInputValue, setTagInputValue] = useState('')
   const { data, setData, patch, resetAndClearErrors } = useForm<ProjectStepFormData>({
@@ -54,7 +56,9 @@ export default function ProjectStepEditionPage({ projet, step }: any) {
               },
               {
                 label: (
-                  <TruncatedText maxStringLength={50}>{getProjectStepTitle(step)}</TruncatedText>
+                  <TruncatedText maxStringLength={50}>
+                    {getProjectStepTitle(step, timeZone)}
+                  </TruncatedText>
                 ),
                 linkProps: { href: `/projets/${projet.id}/etapes/${step.id}` },
               },

@@ -1,6 +1,7 @@
 import ListItem from '~/ui/ListItem'
 import type { Data } from '@generated/data'
 import { formatDateFr } from '~/functions/date'
+import { useTimeZone } from '~/hooks/use_time_zone'
 
 export type ProjetsListProps = {
   projets: Data.Project[]
@@ -8,6 +9,7 @@ export type ProjetsListProps = {
 }
 
 export default function ProjetsList({ projets, projetStatuts }: ProjetsListProps) {
+  const timeZone = useTimeZone()
   return projets.map((projet, index) => {
     const {
       id,
@@ -42,8 +44,8 @@ export default function ProjetsList({ projets, projetStatuts }: ProjetsListProps
           metas={[
             {
               content: ['completed', 'abandoned'].includes(status)
-                ? `Clôturé le ${formatDateFr(closedAt || updatedAt)}`
-                : `Mis à jour le ${formatDateFr(updatedAt)}`,
+                ? `Clôturé le ${formatDateFr(closedAt || updatedAt, timeZone)}`
+                : `Mis à jour le ${formatDateFr(updatedAt, timeZone)}`,
               iconId: 'fr-icon-time-line',
             },
             ...(parcelles.length > 0

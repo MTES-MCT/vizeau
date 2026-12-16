@@ -57,6 +57,7 @@ export default function TerritoiresStep({ data, setData }: TerritoiresStepProps)
 
         {territoires.metadata.lastPage > 1 && (
           <Pagination
+            className="pagination-compact"
             count={territoires.metadata.lastPage}
             defaultPage={territoires.metadata.currentPage}
             showFirstLast={true}

@@ -3,6 +3,7 @@ import type { Data } from '@generated/data'
 import { type AdditionalInfosProps } from '~/ui/ListItem'
 import { DateTime } from 'luxon'
 import { fr } from '@codegouvfr/react-dsfr'
+import { formatNumericDateFr } from '~/functions/date'
 
 export const severityColorMap: Record<
   NonNullable<NonNullable<AdditionalInfosProps['alert']>['severity']>,
@@ -18,7 +19,7 @@ export const severityColorMap: Record<
   success: fr.colors.decisions.text.default.info.default,
 }
 
-export function getLogEntryTitle(logEntry: Data.LogEntry): string {
+export function getLogEntryTitle(logEntry: Data.LogEntry, timeZone?: string): string {
   if (logEntry.title) {
     return logEntry.title
   }
@@ -26,10 +27,10 @@ export function getLogEntryTitle(logEntry: Data.LogEntry): string {
     return logEntry.notes
   }
   if (logEntry.date) {
-    return new Date(logEntry.date).toLocaleDateString()
+    return formatNumericDateFr(logEntry.date)
   }
 
-  return logEntry.createdAt ? new Date(logEntry.createdAt).toLocaleDateString() : ''
+  return logEntry.createdAt ? formatNumericDateFr(logEntry.createdAt, timeZone) : ''
 }
 
 export function getLogEntryDateDiffObject(logEntry: Data.LogEntry): AdditionalInfosProps['alert'] {

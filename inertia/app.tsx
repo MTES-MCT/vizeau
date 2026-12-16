@@ -9,21 +9,14 @@ import './css/app.css'
 import { hydrateRoot } from 'react-dom/client'
 import { createInertiaApp, router } from '@inertiajs/react'
 import { resolvePageComponent } from '@adonisjs/inertia/helpers'
-import { startReactDsfr } from '@codegouvfr/react-dsfr/spa'
 import { fr } from '@codegouvfr/react-dsfr'
 
 import { Toaster } from './ui/Toaster'
 import MatomoTrackerInjector from '~/components/matomo-tracker-injector'
 import { client } from '~/client'
-import { Link, TuyauProvider } from '@adonisjs/inertia/react'
+import { TuyauProvider } from '@adonisjs/inertia/react'
+import DsfrProvider from '~/components/dsfr-provider'
 import { FlashMessages, showFlashToasts } from '~/functions/flash_messages'
-
-startReactDsfr({ defaultColorScheme: 'system', Link })
-declare module '@codegouvfr/react-dsfr/spa' {
-  interface RegisterLink {
-    Link: typeof Link
-  }
-}
 
 const appName = import.meta.env.VITE_APP_NAME || 'Viz’Eau'
 
@@ -47,13 +40,13 @@ createInertiaApp({
 
     hydrateRoot(
       el,
-      <>
+      <DsfrProvider>
         <TuyauProvider client={client}>
           <App {...props} />
         </TuyauProvider>
         <Toaster />
         <MatomoTrackerInjector />
-      </>
+      </DsfrProvider>
     )
   },
 })

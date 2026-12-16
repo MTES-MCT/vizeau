@@ -1,5 +1,6 @@
 import SectionCard from '~/ui/SectionCard'
 import { formatDateFr } from '~/functions/date'
+import { useTimeZone } from '~/hooks/use_time_zone'
 import { getProjectStepAdditionalInfos, severityColorMap } from '~/functions/project_steps'
 import type { Data } from '@generated/data'
 import { Button } from '@codegouvfr/react-dsfr/Button'
@@ -14,6 +15,7 @@ export type StepInfoCardProps = {
 }
 
 export default function StepInfoCard({ step, projectId }: StepInfoCardProps) {
+  const timeZone = useTimeZone()
   const additionalInfos = getProjectStepAdditionalInfos(step)
 
   return (
@@ -22,13 +24,13 @@ export default function StepInfoCard({ step, projectId }: StepInfoCardProps) {
         <LabelInfo
           icon="fr-icon-calendar-event-line"
           label="Date de création"
-          info={formatDateFr(step.createdAt)}
+          info={formatDateFr(step.createdAt, timeZone)}
         />
 
         <LabelInfo
           icon="fr-icon-calendar-line"
           label="Mis à jour"
-          info={formatDateFr(step.updatedAt)}
+          info={formatDateFr(step.updatedAt, timeZone)}
         />
       </div>
 

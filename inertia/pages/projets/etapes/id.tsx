@@ -9,6 +9,7 @@ import { Alert } from '@codegouvfr/react-dsfr/Alert'
 import TruncatedText from '~/ui/TruncatedText'
 import SectionCard from '~/ui/SectionCard'
 import { getProjectStepTitle } from '~/functions/project_steps'
+import { useTimeZone } from '~/hooks/use_time_zone'
 import type { Data } from '@generated/data'
 import StepInfoCard from '~/components/projets/step-info-card'
 import ProjectStepDocumentList from '~/components/projets/project-step-document-list'
@@ -25,12 +26,13 @@ type SingleProjectStepProps = {
 }
 
 export default function SingleProjectStep({ projet, step }: SingleProjectStepProps) {
+  const timeZone = useTimeZone()
   const deleteStepModal = createModal({
     id: 'delete-project-step-page-modal',
     isOpenedByDefault: false,
   })
 
-  const stepTitle = getProjectStepTitle(step)
+  const stepTitle = getProjectStepTitle(step, timeZone)
 
   return (
     <Layout>
