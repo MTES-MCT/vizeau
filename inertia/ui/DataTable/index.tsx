@@ -10,7 +10,6 @@ export type DataTableColumn = {
   key: string
   label: string
   align?: 'left' | 'right'
-  width?: string
   sortable?: boolean
 }
 
@@ -31,7 +30,6 @@ export type DataTableProps = {
   caption?: string
   defaultSort?: DataTableSort
   stickyFirstColumn?: boolean
-  stickyLastColumn?: boolean
   activeRowId?: string | null
   onRowHover?: (id: string | null) => void
   // Ajoute une dernière colonne, toujours fixée à droite
@@ -45,7 +43,6 @@ export default function DataTable({
   caption,
   defaultSort,
   stickyFirstColumn,
-  stickyLastColumn,
   activeRowId,
   onRowHover,
   renderActions,
@@ -53,13 +50,10 @@ export default function DataTable({
 }: DataTableProps) {
   const [sort, setSort] = useState<DataTableSort | null>(defaultSort ?? null)
   const scrollable = rows.length > SCROLL_THRESHOLD
-  const isFixedEnd = (index: number) =>
-    !renderActions && stickyLastColumn && index === columns.length - 1
   const cellClassName = (column: DataTableColumn, index: number) =>
     cx(
       column.align === 'right' && 'fr-cell--right',
-      ((stickyFirstColumn && index === 0) || isFixedEnd(index)) && 'fr-cell--fixed',
-      isFixedEnd(index) && 'data-table__fixed-end'
+      stickyFirstColumn && index === 0 && 'fr-cell--fixed'
     )
 
   const toggleSort = (key: string) =>
@@ -80,12 +74,6 @@ export default function DataTable({
           <div className="fr-table__content">
             <table>
               {caption && <caption>{caption}</caption>}
-              <colgroup>
-                {columns.map((column) => (
-                  <col key={column.key} style={{ width: column.width }} />
-                ))}
-                {renderActions && <col className="data-table__actions-col" />}
-              </colgroup>
               <thead>
                 <tr>
                   {columns.map((column, index) => (
@@ -122,7 +110,10 @@ export default function DataTable({
                     </th>
                   ))}
                   {renderActions && (
-                    <th scope="col" className="fr-cell--fixed data-table__fixed-end">
+                    <th
+                      scope="col"
+                      className="fr-cell--fixed data-table__fixed-end data-table__actions-col"
+                    >
                       <span className="fr-sr-only">{actionsLabel}</span>
                     </th>
                   )}

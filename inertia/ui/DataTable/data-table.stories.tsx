@@ -55,7 +55,7 @@ const meta = {
   argTypes: {
     columns: {
       control: 'object',
-      description: 'Colonnes : clé, libellé, alignement, largeur, tri.',
+      description: 'Colonnes : clé, libellé, alignement, tri.',
     },
     rows: {
       control: 'object',
@@ -67,7 +67,6 @@ const meta = {
       description: 'Tri appliqué à l’affichage : clé de colonne et sens.',
     },
     stickyFirstColumn: { control: 'boolean', description: 'Première colonne collante.' },
-    stickyLastColumn: { control: 'boolean', description: 'Dernière colonne collante.' },
     activeRowId: { control: 'text', description: 'Ligne mise en avant.' },
     renderActions: {
       control: false,
@@ -155,19 +154,17 @@ export const AvecDéfilement = {
   },
 }
 
-export const ColonnesCollantes = {
+export const PremièreColonneCollante = {
   args: {
     stickyFirstColumn: true,
-    stickyLastColumn: true,
     columns: [
-      { key: 'label', label: 'Culture', width: '180px' },
+      { key: 'label', label: 'Culture' },
       ...[2020, 2021, 2022, 2023, 2024].map((year) => ({
         key: String(year),
         label: String(year),
         align: 'right' as const,
-        width: '90px',
       })),
-      { key: 'evolution', label: 'Évol. 2020–24', align: 'right' as const, width: '120px' },
+      { key: 'evolution', label: 'Évol. 2020–24', align: 'right' as const },
     ],
     rows: CULTURES.slice(0, 6).map(([label, surface]) => ({
       id: label,

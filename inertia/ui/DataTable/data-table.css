@@ -1,8 +1,3 @@
-/* Le tableau prend la largeur de ses colonnes, au lieu des 100 % du DSFR */
-.data-table .fr-table__content table {
-  width: auto;
-}
-
 /* Une cellule ne sait pas plafonner sa largeur : c'est son contenu qui s'en charge */
 .data-table .data-table__cell {
   width: max-content;
