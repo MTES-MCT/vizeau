@@ -6,9 +6,13 @@ import { inertiaApiClient } from '@adonisjs/inertia/plugins/api_client'
 import env from '#start/env'
 import { UserFactory } from '#database/factories/user_factory'
 import { TerritoireFactory } from '#database/factories/territoire_factory'
+import { ExploitationFactory } from '#database/factories/exploitation_factory'
+import { ParcelleFactory } from '#database/factories/parcelle_factory'
+import type User from '#models/user'
 import { AacService } from '#services/aac_service'
 import { EventLoggerService } from '#services/event_logger_service'
-import { RpgPacageService } from '#services/rpg_pacage_service'
+import { enlarge, RpgPacageService } from '#services/rpg_pacage_service'
+import type { Bbox } from '#types/rpg'
 
 async function createUserWithTerritoire() {
   const territoire = await TerritoireFactory.create()
@@ -213,5 +217,69 @@ test.group('RPG - props de l’éditeur de parcelles', (group) => {
     // Une vraie visite reste enregistrée
     await client.get(route('exploitations.create')).loginAs(user).withInertia()
     assert.lengthOf(events, 1)
+  })
+
+  test('only gives the logged in user the RPG of their territoires', async ({
+    assert,
+    client,
+    route,
+  }) => {
+    // Vrai service du RPG : les props demandées ici ne lisent pas les Parquet
+    app.container.restore(RpgPacageService)
+    const emprises: Record<string, Bbox> = {
+      'AAC-A': [5.0, 45.0, 5.1, 45.1],
+      'AAC-B': [2.0, 48.0, 2.1, 48.1],
+    }
+    app.container.swap(
+      AacService,
+      () =>
+        ({
+          getEmprisesByCode: async (codes: string[]) =>
+            Object.fromEntries(
+              codes
+                .filter((code) => code in emprises)
+                .map((code) => [code, { bbox: emprises[code] }])
+            ),
+        }) as unknown as AacService
+    )
+    const [territoireA, territoireB] = await TerritoireFactory.merge([
+      { code: 'AAC-A' },
+      { code: 'AAC-B' },
+    ]).createMany(2)
+    const [userA, userB] = await UserFactory.createMany(2)
+    await userA.related('territoires').attach([territoireA.id])
+    await userB.related('territoires').attach([territoireB.id])
+    const exploitation = await ExploitationFactory.create()
+    await exploitation.related('territoires').attach([territoireA.id])
+    await ParcelleFactory.merge({
+      year: 2024,
+      rpgId: '1001',
+      centroid: { x: 5.02, y: 45.02 },
+      exploitationId: exploitation.id,
+    }).create()
+    const reload = async (user: User, prop: string, qs: Record<string, unknown> = {}) => {
+      const response = await client
+        .get(route('exploitations.create'))
+        .qs(qs)
+        .loginAs(user)
+        .withInertiaPartialReload('exploitations/creation', [prop as never])
+      response.assertStatus(200)
+      return response.body().props[prop]
+    }
+
+    // L'utilisateur du territoire A voit sa zone et son exploitation
+    assert.deepEqual(await reload(userA, 'rpgZone'), [enlarge(emprises['AAC-A'], 10)])
+    assert.deepEqual(await reload(userA, 'rpgZoneExploitations', { millesime: 2024 }), [
+      { id: exploitation.id, name: exploitation.name, rpgIds: ['1001'] },
+    ])
+    // Celui du territoire B, dont l'AAC est loin, n'en voit rien
+    assert.deepEqual(await reload(userB, 'rpgZone'), [enlarge(emprises['AAC-B'], 10)])
+    assert.deepEqual(await reload(userB, 'rpgZoneExploitations', { millesime: 2024 }), [])
+    assert.isNull(
+      await reload(userB, 'rpgExploitationPacages', {
+        millesime: 2024,
+        exploitationId: exploitation.id,
+      })
+    )
   })
 })
