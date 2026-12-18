@@ -6,7 +6,7 @@ import { Link } from '@adonisjs/inertia/react'
 import type { AacSummaryJson } from '#types/models'
 import { VisualisationMapRef } from '~/components/map/visualisation-map'
 import AacInformationsCard from '../aac-id/aac-informations-card'
-import AacCulturesRepartition from '../aac-id/aac-cultures-repartition'
+import AacCulturesRepartitionCompact from './aac-cultures-repartition-compact'
 import SmallSection from '~/ui/SmallSection'
 import Button from '@codegouvfr/react-dsfr/Button'
 import Alert from '@codegouvfr/react-dsfr/Alert'
@@ -100,8 +100,8 @@ export default function AacLeftSidebar({ aac, millesime, mapRef }: AacLeftSideba
             hasBorder
           >
             <div className="flex flex-col gap-2 items-end">
-              <Notice title="Données issues du RPG 2024" className="w-full" />
-              <AacCulturesRepartition {...aac} framed={false} />
+              <Notice title="Données issues du RPG" className="w-full" />
+              <AacCulturesRepartitionCompact {...aac} />
               <Button
                 priority="tertiary no outline"
                 iconId="fr-icon-arrow-right-line"

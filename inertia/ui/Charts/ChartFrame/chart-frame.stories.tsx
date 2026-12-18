@@ -17,6 +17,11 @@ const meta = {
     subtitle: { control: 'text', description: 'Ce qui est mesuré, avec son unité.' },
     source: { control: 'text', description: 'Source des données.' },
     exportLabel: { control: 'text', description: 'Libellé du bouton de téléchargement.' },
+    bordered: {
+      control: 'boolean',
+      description:
+        'Faux quand un cadre existe déjà autour : ni bordure, ni fond, ni marge intérieure.',
+    },
   },
   args: {
     title: 'Estives et landes : 60 % de la SAU',
@@ -40,7 +45,7 @@ export const Défaut = {}
 export const AvecTéléchargement = {
   args: {
     onExport: () => {},
-    exportLabel: 'Télécharger le graphique',
+    exportLabel: 'Exporter',
   },
 }
 
@@ -48,5 +53,11 @@ export const SansSousTitreNiSource = {
   args: {
     subtitle: undefined,
     source: undefined,
+  },
+}
+
+export const SansCadre = {
+  args: {
+    bordered: false,
   },
 }
