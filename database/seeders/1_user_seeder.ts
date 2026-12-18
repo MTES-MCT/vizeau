@@ -12,7 +12,7 @@ export default class extends BaseSeeder {
       {
         fullName: 'Jeanne Martin',
         email: Env.get('ADMIN_EMAIL').toLowerCase(),
-        password: Env.get('ADMIN_PASSWORD'),
+        password: Env.get('ADMIN_PASSWORD').release(),
       },
     ]
     if (Env.get('NODE_ENV') !== 'production') {

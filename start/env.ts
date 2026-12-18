@@ -25,7 +25,7 @@ function parseRpgMillesimes(key: string, value?: string): string[] {
 export default await Env.create(new URL('../', import.meta.url), {
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
   PORT: Env.schema.number(),
-  APP_KEY: Env.schema.string(),
+  APP_KEY: Env.schema.secret(),
   HOST: Env.schema.string({ format: 'host' }),
   LOG_LEVEL: Env.schema.string(),
 
@@ -44,7 +44,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   DB_HOST: Env.schema.string({ format: 'host' }),
   DB_PORT: Env.schema.number(),
   DB_USER: Env.schema.string(),
-  DB_PASSWORD: Env.schema.string.optional(),
+  DB_PASSWORD: Env.schema.secret.optional(),
   DB_DATABASE: Env.schema.string(),
 
   /*
@@ -53,7 +53,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   |----------------------------------------------------------
    */
   ADMIN_EMAIL: Env.schema.string({ format: 'email' }),
-  ADMIN_PASSWORD: Env.schema.string(),
+  ADMIN_PASSWORD: Env.schema.secret(),
 
   /*
   |----------------------------------------------------------
@@ -65,7 +65,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   // URL de base des tuiles du RPG : un fichier par millésime, {RPG_PMTILES_URL}/{millésime}/rpg.pmtiles
   RPG_PMTILES_URL: Env.schema.string.optional({ format: 'url' }),
   // Dossier privé des Parquet du RPG, {RPG_PARQUET_URL}/{millésime}/parcelles.parquet : URL s3://,
-  // lue avec la clé AAC_FILES_S3_*, ou chemin local. Sans lui, pas de recherche par PACAGE.
+  // lue avec la clé S3_*, ou chemin local. Sans lui, pas de recherche par PACAGE.
   RPG_PARQUET_URL: Env.schema.string.optional(),
   // Millésimes du RPG proposés par les cartes, et celui qu'elles affichent par défaut
   RPG_MILLESIMES: parseRpgMillesimes,
@@ -83,26 +83,20 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   /*
   |----------------------------------------------------------
-  | Variables for configuring the drive package
+  | Variables for configuring the S3 storage
   |----------------------------------------------------------
   */
-  DRIVE_DISK: Env.schema.enum(['userUploadsS3', 'spaces'] as const),
-  USER_UPLOADS_S3_ACCESS_KEY: Env.schema.string(),
-  USER_UPLOADS_S3_SECRET_KEY: Env.schema.string(),
-  USER_UPLOADS_S3_REGION: Env.schema.string(),
-  USER_UPLOADS_S3_BUCKET: Env.schema.string(),
-  USER_UPLOADS_S3_ENDPOINT: Env.schema.string(),
+  // Clé d'accès commune aux buckets des documents des utilisateurs et des fichiers AAC
+  S3_ACCESS_KEY: Env.schema.string(),
+  S3_SECRET_KEY: Env.schema.secret(),
+  S3_REGION: Env.schema.string(),
+  S3_ENDPOINT: Env.schema.string(),
 
-  /*
-  |----------------------------------------------------------
-  | Variables for configuring the AAC parquet file
-  |----------------------------------------------------------
-  */
-  AAC_FILES_S3_ACCESS_KEY: Env.schema.string(),
-  AAC_FILES_S3_SECRET_KEY: Env.schema.string(),
-  AAC_FILES_S3_REGION: Env.schema.string(),
+  DRIVE_DISK: Env.schema.enum(['userUploadsS3', 'spaces'] as const),
+  // Documents déposés par les utilisateurs
+  USER_UPLOADS_S3_BUCKET: Env.schema.string(),
+  // Fichiers Parquet des AAC, lus par DuckDB
   AAC_FILES_S3_BUCKET: Env.schema.string(),
-  AAC_FILES_S3_ENDPOINT: Env.schema.string(),
 
   // If true, DuckDB will write logs in the standard output
   DUCKDB_DEBUG: Env.schema.boolean.optional(),
