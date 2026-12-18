@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { fr } from '@codegouvfr/react-dsfr'
 import { getCultureColorByLabel } from '~/functions/cultures_group'
 import MoreButton from '~/ui/MoreButton'
+import Sparkline from '~/ui/Charts/Sparkline'
 import DataTable, { DataTableProps } from './index'
 
 const CULTURES: [string, number][] = [
@@ -55,7 +56,7 @@ const meta = {
   argTypes: {
     columns: {
       control: 'object',
-      description: 'Colonnes : clé, libellé, alignement, largeur, tri.',
+      description: 'Colonnes : clé, libellé, alignement, tri.',
     },
     rows: {
       control: 'object',
@@ -67,13 +68,17 @@ const meta = {
       description: 'Tri appliqué à l’affichage : clé de colonne et sens.',
     },
     stickyFirstColumn: { control: 'boolean', description: 'Première colonne collante.' },
-    stickyLastColumn: { control: 'boolean', description: 'Dernière colonne collante.' },
     activeRowId: { control: 'text', description: 'Ligne mise en avant.' },
     renderActions: {
       control: false,
       description: 'Contenu de la colonne d’actions, fixée à droite.',
     },
     actionsLabel: { control: 'text', description: 'Libellé (masqué) de la colonne d’actions.' },
+    renderDetail: {
+      control: false,
+      description: 'Contenu affiché sous la ligne au clic. Une seule ligne est ouverte à la fois.',
+    },
+    detailLabel: { control: false, description: 'Libellé (masqué) du bouton qui déplie la ligne.' },
   },
   args: {
     columns,
@@ -149,25 +154,38 @@ export const AvecActions = {
   },
 }
 
+export const LignesDépliables = {
+  args: {
+    actionsLabel: 'Évolution',
+    detailLabel: (row: DataTableProps['rows'][number]) => `Courbe d’évolution : ${row.id}`,
+    renderDetail: (row: DataTableProps['rows'][number]) => (
+      <Sparkline
+        label={row.id}
+        color={row.color ?? ''}
+        years={[2020, 2021, 2022, 2023, 2024]}
+        values={[120, 110, 104, 99, 96]}
+      />
+    ),
+  },
+}
+
 export const AvecDéfilement = {
   args: {
     rows: toRows(CULTURES),
   },
 }
 
-export const ColonnesCollantes = {
+export const PremièreColonneCollante = {
   args: {
     stickyFirstColumn: true,
-    stickyLastColumn: true,
     columns: [
-      { key: 'label', label: 'Culture', width: '180px' },
+      { key: 'label', label: 'Culture' },
       ...[2020, 2021, 2022, 2023, 2024].map((year) => ({
         key: String(year),
         label: String(year),
         align: 'right' as const,
-        width: '90px',
       })),
-      { key: 'evolution', label: 'Évol. 2020–24', align: 'right' as const, width: '120px' },
+      { key: 'evolution', label: 'Évol. 2020–24', align: 'right' as const },
     ],
     rows: CULTURES.slice(0, 6).map(([label, surface]) => ({
       id: label,
