@@ -15,6 +15,8 @@ import { formatHectares } from '~/functions/surface'
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip)
 
+const { decisions } = fr.colors.getHex({ isDark: false })
+
 export type SparklineProps = {
   label: string
   color: string
@@ -50,13 +52,13 @@ export default function Sparkline({ label, color, years, values }: SparklineProp
     scales: {
       x: {
         grid: { display: false },
-        border: { color: fr.colors.decisions.border.default.grey.default },
+        border: { color: decisions.border.default.grey.default },
         ticks: {
           autoSkip: false,
           maxRotation: 0,
           align: 'inner',
           font: { size: 11 },
-          color: fr.colors.decisions.text.mention.grey.default,
+          color: decisions.text.mention.grey.default,
           callback: (_value, index, ticks) =>
             index === 0 || index === ticks.length - 1 ? String(years[index]) : '',
         },
