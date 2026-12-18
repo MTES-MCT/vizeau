@@ -65,7 +65,7 @@ export default function AacBioEvolution({ surface_agricole_bio }: AacBioEvolutio
             datasets: [
               {
                 label: 'Agriculture bio',
-                data: surfaces.map(Math.round),
+                data: surfaces,
                 borderColor: BIO_COLOR,
                 backgroundColor: BIO_COLOR,
               },
