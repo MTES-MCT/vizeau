@@ -30,7 +30,7 @@ export type DataTableProps = {
   caption?: string
   defaultSort?: DataTableSort
   stickyFirstColumn?: boolean
-  activeRowId?: string | null
+  activeRowIds?: string[]
   onRowHover?: (id: string | null) => void
   // Ajoute une dernière colonne, toujours fixée à droite
   renderActions?: (row: DataTableRow) => ReactNode
@@ -45,7 +45,7 @@ export default function DataTable({
   caption,
   defaultSort,
   stickyFirstColumn,
-  activeRowId,
+  activeRowIds,
   onRowHover,
   renderActions,
   actionsLabel = 'Actions',
@@ -141,7 +141,7 @@ export default function DataTable({
                       <tr
                         className={cx(
                           row.emphasis && 'data-table__emphasis',
-                          (activeRowId === row.id || expanded) && 'data-table__active',
+                          (activeRowIds?.includes(row.id) || expanded) && 'data-table__active',
                           renderDetail && 'cursor-pointer'
                         )}
                         onMouseEnter={onRowHover ? () => onRowHover(row.id) : undefined}

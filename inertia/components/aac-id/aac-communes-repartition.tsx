@@ -2,6 +2,9 @@ import { forwardRef, useMemo } from 'react'
 import type { Chart as ChartJS } from 'chart.js'
 import { orderBy } from 'lodash-es'
 import { fr } from '@codegouvfr/react-dsfr'
+import DataVisualization from '@codegouvfr/react-dsfr/picto/DataVisualization'
+
+import EmptyPlaceholder from '~/ui/EmptyPlaceholder'
 
 import { formatHectares } from '~/functions/surface'
 import AacRepartitionDoughnutTable, {
@@ -51,25 +54,35 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacCommunesRepartitio
 
     const listedSurface = items.reduce((sum, item) => sum + item.surface, 0)
 
-    // Les données ne détaillent pas toujours toutes les communes : le reste de la surface de
-    // l'AAC leur revient
+    // Les parts se rapportent à la surface de l'AAC : le reste revient aux communes que les
+    // données ne détaillent pas, ou est hors de France pour une AAC transfrontalière
     const unlisted = useMemo(() => {
-      const count = communes.nb_communes - items.length
-      if (count <= 0) return undefined
+      const count = Math.max(0, communes.nb_communes - items.length)
+      // Écart négligeable ignoré : il vient des arrondis des surfaces communales
+      const remainingSurface =
+        surface - listedSurface > surface * 0.001 ? surface - listedSurface : 0
+      if (count === 0 && remainingSurface === 0) return undefined
       return {
         count,
-        surface: Math.max(0, surface - listedSurface),
-        label: `Communes non détaillées (${count})`,
+        surface: remainingSurface,
+        label: count > 0 ? `Communes non détaillées (${count})` : 'Hors des communes listées',
       }
     }, [communes.nb_communes, items.length, surface, listedSurface])
 
-    const total = listedSurface + (unlisted?.surface ?? 0)
+    if (items.length === 0) {
+      return (
+        <EmptyPlaceholder
+          label="Aucune commune renseignée pour l'AAC."
+          pictogram={DataVisualization}
+        />
+      )
+    }
 
     return (
       <AacRepartitionDoughnutTable
         ref={ref}
         items={items}
-        total={total}
+        total={Math.max(surface, listedSurface)}
         labelColumn="Commune"
         extraColumns={[{ key: 'insee', label: 'INSEE' }]}
         otherLabel={(count) => `Autres communes (${count})`}

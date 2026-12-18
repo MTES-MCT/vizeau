@@ -68,7 +68,7 @@ const meta = {
       description: 'Tri appliqué à l’affichage : clé de colonne et sens.',
     },
     stickyFirstColumn: { control: 'boolean', description: 'Première colonne collante.' },
-    activeRowId: { control: 'text', description: 'Ligne mise en avant.' },
+    activeRowIds: { control: 'object', description: 'Lignes mises en avant.' },
     renderActions: {
       control: false,
       description: 'Contenu de la colonne d’actions, fixée à droite.',
@@ -215,7 +215,11 @@ function SurvolLiéDemo(args: DataTableProps) {
   return (
     <div className="flex flex-col gap-2">
       <p className="fr-text--sm fr-mb-0">Ligne survolée : {activeRowId ?? 'aucune'}</p>
-      <DataTable {...args} activeRowId={activeRowId} onRowHover={setActiveRowId} />
+      <DataTable
+        {...args}
+        activeRowIds={activeRowId === null ? [] : [activeRowId]}
+        onRowHover={setActiveRowId}
+      />
     </div>
   )
 }

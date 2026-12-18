@@ -16,14 +16,24 @@ export default function AacCommunesSection({ communes, surface }: AacCommunesSec
     showLegend: true,
   })
 
+  const listedCount = Object.keys(communes.communes).length
+  const description = [
+    listedCount > TOP_COUNT &&
+      `Les ${TOP_COUNT} communes les plus étendues ont une couleur dans le graphique, les autres sont regroupées en gris.`,
+    communes.nb_communes > listedCount &&
+      `Les données détaillent ${listedCount} des ${communes.nb_communes} communes de l'AAC.`,
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
     <SectionCard
       title="Communes concernées"
       titleAs="h3"
-      description={`Toutes les communes sont détaillées dans le tableau. Les ${TOP_COUNT} plus étendues ont une couleur dans le graphique, les autres sont regroupées en gris.`}
+      description={description || undefined}
       actionIcon="fr-icon-download-line"
       handleAction={handleExportGraph}
-      actionLabel="Exporter"
+      actionLabel="Télécharger le graphique des communes"
       bordered={false}
     >
       <AacCommunesRepartition communes={communes} surface={surface} ref={chartRef} />
