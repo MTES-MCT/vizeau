@@ -1,5 +1,7 @@
 import { SegmentedControl } from '@codegouvfr/react-dsfr/SegmentedControl'
 
+import { radioSegment } from '~/functions/segmented_control'
+
 import {
   CulturesDoughnutTable,
   CulturesRepartitionEmpty,
@@ -14,10 +16,7 @@ export default function AacCulturesRepartitionCompact(surfaces: SurfacesAgricole
 
   const segment = (tab: SurfaceAgricoleTab) => ({
     label: TAB_TEXTS[tab].segment,
-    nativeInputProps: {
-      checked: selectedTab === tab,
-      onChange: () => setSelectedTab(tab),
-    },
+    ...radioSegment(tab, selectedTab, setSelectedTab),
   })
 
   return (

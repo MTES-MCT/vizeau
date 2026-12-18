@@ -1,12 +1,15 @@
 import type { Chart as ChartJS } from 'chart.js'
 import { useEffect, useRef, useState } from 'react'
 import { SegmentedControl } from '@codegouvfr/react-dsfr/SegmentedControl'
+import Button from '@codegouvfr/react-dsfr/Button'
+import Alert from '@codegouvfr/react-dsfr/Alert'
 import { fr, type FrIconClassName } from '@codegouvfr/react-dsfr'
 import { router } from '@inertiajs/react'
 
 import ResumeCard from '~/ui/ResumeCard'
 import { urlFor } from '~/client'
-import { downloadCsv } from '~/functions/download_csv'
+import { radioSegment } from '~/functions/segmented_control'
+import { useDownloadCsv } from '~/hooks/use_download_csv'
 import SectionCard from '~/ui/SectionCard'
 import AacCulturesRepartition from './aac-cultures-repartition'
 import AacCulturesEvolution from './aac-cultures-evolution'
@@ -28,7 +31,7 @@ export type AacAgricultureSectionProps = Pick<
 
 type AgricultureView = 'repartition' | 'evolution' | 'bio'
 
-const EVOLUTION_ANCHOR = 'evolution-cultures'
+export const EVOLUTION_ANCHOR = 'evolution-cultures'
 
 const VIEW_SEGMENTS: Record<AgricultureView, { label: string; iconId: FrIconClassName }> = {
   repartition: { label: 'Répartition des cultures', iconId: 'fr-icon-seedling-line' },
@@ -52,13 +55,31 @@ export default function AacAgricultureSection({
   culture_evolution,
 }: AacAgricultureSectionProps) {
   const [view, setView] = useState<AgricultureView>('repartition')
+  // Les vues déjà ouvertes restent montées (masquées) pour garder leur état. Une vue n'est
+  // montée qu'une fois visible : chart.js mesure mal un graphique masqué à sa création
+  const [openedViews, setOpenedViews] = useState<AgricultureView[]>(['repartition'])
+  const evolutionRef = useRef<HTMLDivElement>(null)
+  const { download, isLoading, error } = useDownloadCsv()
+
+  const openView = (nextView: AgricultureView) => {
+    setView(nextView)
+    setOpenedViews((views) => (views.includes(nextView) ? views : [...views, nextView]))
+  }
 
   // Un lien vers l'ancre de l'évolution ouvre directement cette vue, y compris depuis la page
   // (visite Inertia ou simple ancre). Lu après le montage : le serveur (SSR) ne connaît pas le
-  // hash de l'URL
+  // hash de l'URL. L'ancre est retirée une fois lue, sinon elle imposerait cette vue à chaque
+  // retour sur l'onglet
   useEffect(() => {
     const openEvolutionFromHash = () => {
-      if (window.location.hash.slice(1) === EVOLUTION_ANCHOR) setView('evolution')
+      if (window.location.hash.slice(1) !== EVOLUTION_ANCHOR) return
+      openView('evolution')
+      window.history.replaceState(
+        window.history.state,
+        '',
+        window.location.pathname + window.location.search
+      )
+      requestAnimationFrame(() => evolutionRef.current?.scrollIntoView({ behavior: 'smooth' }))
     }
     openEvolutionFromHash()
     const removeNavigateListener = router.on('navigate', openEvolutionFromHash)
@@ -78,10 +99,7 @@ export default function AacAgricultureSection({
   const partBio = surface_agricole_bio?.part_bio
   const segment = (segmentView: AgricultureView) => ({
     ...VIEW_SEGMENTS[segmentView],
-    nativeInputProps: {
-      checked: view === segmentView,
-      onChange: () => setView(segmentView),
-    },
+    ...radioSegment(segmentView, view, openView),
   })
 
   const sauCards = [
@@ -94,45 +112,54 @@ export default function AacAgricultureSection({
     <SectionCard
       title="Agriculture"
       titleAs="h3"
-      actionIcon="fr-icon-download-line"
-      handleAction={() => {
-        downloadCsv(urlFor('aac.export.assolement', { code })).catch((error) => {
-          console.error(error)
-        })
-      }}
-      actionLabel="Télécharger les données agricoles"
+      additionalAction={
+        <Button
+          iconId="fr-icon-download-line"
+          priority="secondary"
+          className="whitespace-nowrap"
+          disabled={isLoading}
+          aria-busy={isLoading}
+          onClick={() => download(urlFor('aac.export.assolement', { code }))}
+        >
+          Télécharger les données agricoles
+        </Button>
+      }
       bordered={false}
     >
       <div className="flex flex-col gap-5">
-        <div className="grid w-full gap-3 grid-cols-1 md:grid-cols-2">
-          {sauCards.map(({ title, surfaces }) => (
+        {error && <Alert severity="error" small description={error} />}
+        <div className="@container">
+          <div className="grid w-full gap-3 grid-cols-1 @md:grid-cols-2">
+            {sauCards.map(({ title, surfaces }) => (
+              <ResumeCard
+                key={title}
+                title={title}
+                value={formatHectares(sumSurfaces(surfaces))}
+                label="hectares"
+                iconId="fr-icon-seedling-line"
+                size="sm"
+                priority="secondary"
+              />
+            ))}
             <ResumeCard
-              key={title}
-              title={title}
-              value={formatHectares(sumSurfaces(surfaces))}
-              label="hectares"
-              iconId="fr-icon-seedling-line"
+              title="Culture bio"
+              value={formatHectares(surface_agricole_bio?.surface ?? 0)}
+              label={
+                partBio == null
+                  ? 'hectares'
+                  : `hectares · ${partBio.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % de la SAU`
+              }
+              iconId="fr-icon-leaf-line"
               size="sm"
+              color={fr.colors.decisions.text.label.greenBourgeon.default}
               priority="secondary"
             />
-          ))}
-          <ResumeCard
-            title="Culture bio"
-            value={formatHectares(surface_agricole_bio?.surface ?? 0)}
-            label={
-              partBio == null
-                ? 'hectares'
-                : `hectares · ${partBio.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} % de la SAU`
-            }
-            iconId="fr-icon-leaf-line"
-            size="sm"
-            color={fr.colors.decisions.text.label.greenBourgeon.default}
-            priority="secondary"
-          />
+          </div>
         </div>
 
         <div
           id={EVOLUTION_ANCHOR}
+          ref={evolutionRef}
           className="flex flex-col gap-6 fr-p-3v"
           style={{ backgroundColor: fr.colors.decisions.background.alt.grey.default }}
         >
@@ -151,20 +178,27 @@ export default function AacAgricultureSection({
             />
           </div>
 
-          {/* Une seule vue montée à la fois : chart.js mesure mal un graphique masqué */}
-          {view === 'repartition' && (
-            <AacCulturesRepartition
-              surface_agricole_ppe={surface_agricole_ppe}
-              surface_agricole_ppr={surface_agricole_ppr}
-              surface_agricole_utile={surface_agricole_utile}
-              ref={culturesChartRef}
-              onExport={handleExportCulturesGraph}
-            />
+          {openedViews.includes('repartition') && (
+            <div hidden={view !== 'repartition'}>
+              <AacCulturesRepartition
+                surface_agricole_ppe={surface_agricole_ppe}
+                surface_agricole_ppr={surface_agricole_ppr}
+                surface_agricole_utile={surface_agricole_utile}
+                ref={culturesChartRef}
+                onExport={handleExportCulturesGraph}
+              />
+            </div>
           )}
-          {view === 'evolution' && (
-            <AacCulturesEvolution code={code} culture_evolution={culture_evolution} />
+          {openedViews.includes('evolution') && (
+            <div hidden={view !== 'evolution'}>
+              <AacCulturesEvolution code={code} culture_evolution={culture_evolution} />
+            </div>
           )}
-          {view === 'bio' && <AacBioEvolution surface_agricole_bio={surface_agricole_bio} />}
+          {openedViews.includes('bio') && (
+            <div hidden={view !== 'bio'}>
+              <AacBioEvolution surface_agricole_bio={surface_agricole_bio} />
+            </div>
+          )}
         </div>
       </div>
     </SectionCard>

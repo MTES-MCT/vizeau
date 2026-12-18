@@ -2,9 +2,10 @@ import SmallSection from '~/ui/SmallSection'
 import { useState } from 'react'
 import Select from '@codegouvfr/react-dsfr/SelectNext'
 import Button from '@codegouvfr/react-dsfr/Button'
+import Alert from '@codegouvfr/react-dsfr/Alert'
 import Loader from '~/ui/Loader'
 import { urlFor } from '~/client'
-import { downloadCsv } from '~/functions/download_csv'
+import { useDownloadCsv } from '~/hooks/use_download_csv'
 
 type ExportUrls = {
   infoGenerale: string
@@ -16,7 +17,7 @@ type ExportUrls = {
 
 export default function AacActionCard({ code }: { code: string }) {
   const [exportUrl, setExportUrl] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
+  const { download, isLoading, error } = useDownloadCsv()
 
   const exportUrls: ExportUrls = {
     infoGenerale: urlFor('aac.export.infoGenerale', { code }),
@@ -53,17 +54,7 @@ export default function AacActionCard({ code }: { code: string }) {
           aria-busy={isLoading}
           disabled={exportUrl === null || isLoading}
           onClick={() => {
-            if (!exportUrl) return
-
-            setIsLoading(true)
-
-            downloadCsv(exportUrl)
-              .catch((error) => {
-                console.error(error)
-              })
-              .finally(() => {
-                setIsLoading(false)
-              })
+            if (exportUrl) download(exportUrl)
           }}
         >
           {isLoading ? (
@@ -73,6 +64,7 @@ export default function AacActionCard({ code }: { code: string }) {
           )}
         </Button>
       </div>
+      {error && <Alert severity="error" small description={error} className="fr-mb-3w" />}
     </SmallSection>
   )
 }
