@@ -60,16 +60,18 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
   ) {
     const [detailed, setDetailed] = useState(false)
     const [query, setQuery] = useState('')
-    const [activeIndex, setActiveIndex] = useState<number | null>(null)
-    const [hoveredRowId, setHoveredRowId] = useState<string | null>(null)
+    const [hovered, setHovered] = useState<{ rowId: string } | { segmentIndex: number } | null>(
+      null
+    )
 
     const top = items.slice(0, TOP_COUNT)
     const rest = items.slice(TOP_COUNT)
     const otherCount = rest.length + (unlisted?.count ?? 0)
+    const hasOther = rest.length > 0 || unlisted !== undefined
     const otherSurface =
       rest.reduce((sum, item) => sum + item.surface, 0) + (unlisted?.surface ?? 0)
     const otherIndex = top.length
-    const otherRowLabel = otherLabel(otherCount)
+    const otherRowLabel = rest.length === 0 && unlisted ? unlisted.label : otherLabel(otherCount)
     const part = (surface: number) => (total > 0 ? (surface / total) * 100 : 0)
 
     // Mémoïsé (top et les « Autres » dérivent de items et unlisted) : l'anneau se redessine
@@ -81,7 +83,7 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
           data: item.surface,
           backgroundColor: item.color,
         })),
-        ...(otherCount > 0
+        ...(hasOther
           ? [{ label: otherRowLabel, data: otherSurface, backgroundColor: OTHER_COLOR }]
           : []),
       ],
@@ -129,13 +131,13 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
                 segmentIndexByRowId.get(item.id) === otherIndex ? OTHER_COLOR : item.color
               )
             ),
-          ...(unlisted && unlisted.count > 0 && normalizedQuery === ''
+          ...(unlisted && normalizedQuery === ''
             ? [groupRow(UNLISTED_ROW_ID, unlisted.label, unlisted.surface)]
             : []),
         ]
       : [
           ...top.map((item) => toRow(item, item.color)),
-          ...(otherCount > 0 ? [groupRow(OTHER_ROW_ID, otherRowLabel, otherSurface)] : []),
+          ...(hasOther ? [groupRow(OTHER_ROW_ID, otherRowLabel, otherSurface)] : []),
         ]
 
     const columns: DataTableColumn[] = [
@@ -145,12 +147,21 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
       { key: 'part', label: 'Part', align: 'right', sortable: true },
     ]
 
-    // La ligne survolée prime : en mode détaillé, plusieurs lignes partagent le segment « Autres »
-    const activeRowId =
-      hoveredRowId ??
-      (activeIndex === null
+    // En mode détaillé, survoler le segment « Autres » surligne toutes les lignes qu'il regroupe
+    const activeIndex =
+      hovered === null
         ? null
-        : (top[activeIndex]?.id ?? (otherCount > 0 && !expanded ? OTHER_ROW_ID : null)))
+        : 'rowId' in hovered
+          ? (segmentIndexByRowId.get(hovered.rowId) ?? null)
+          : hovered.segmentIndex
+    const activeRowIds =
+      hovered === null
+        ? []
+        : 'rowId' in hovered
+          ? [hovered.rowId]
+          : rows
+              .filter((row) => segmentIndexByRowId.get(row.id) === hovered.segmentIndex)
+              .map((row) => row.id)
 
     return (
       <div className="flex flex-wrap gap-10 items-center">
@@ -164,10 +175,7 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
             formatValue={formatHectares}
             centerLabel={centerLabel}
             activeIndex={activeIndex}
-            onHoverIndex={(index) => {
-              setHoveredRowId(null)
-              setActiveIndex(index)
-            }}
+            onHoverIndex={(index) => setHovered(index === null ? null : { segmentIndex: index })}
           />
         </div>
         <div className="flex flex-col gap-5 flex-1 min-w-0" style={{ flexBasis: 280 }}>
@@ -189,7 +197,7 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
               >
                 {countLabel(items.length + (unlisted?.count ?? 0))}
               </span>
-              {otherCount > 0 && normalizedQuery === '' && (
+              {rest.length > 0 && normalizedQuery === '' && (
                 <Button
                   priority="tertiary no outline"
                   size="small"
@@ -204,11 +212,8 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacRepartitionDoughnu
                 columns={columns}
                 rows={rows}
                 caption={`${labelColumn} : surface et part`}
-                activeRowId={activeRowId}
-                onRowHover={(id) => {
-                  setHoveredRowId(id)
-                  setActiveIndex(id === null ? null : (segmentIndexByRowId.get(id) ?? null))
-                }}
+                activeRowIds={activeRowIds}
+                onRowHover={(id) => setHovered(id === null ? null : { rowId: id })}
               />
             ) : (
               <p

@@ -114,9 +114,9 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacCulturesRepartitio
         // Onglets en petite taille, comme le sélecteur de vue au-dessus : ce sont des
         // sous-onglets, ils ne doivent pas paraître plus importants que lui. La barre (ul)
         // impose sinon 48 px de haut, que les onglets remplissent
+        className="[&>ul]:min-h-10!"
         classes={{
-          root: '[&>ul]:min-h-10!',
-          tab: 'fr-text--xs fr-py-1fv fr-px-3v min-h-8!',
+          tab: 'fr-text--xs fr-py-1v fr-px-3v min-h-8!',
           panel: 'fr-p-0',
         }}
       >
@@ -132,7 +132,7 @@ export default forwardRef<ChartJS<'doughnut'> | undefined, AacCulturesRepartitio
               subtitle={texts.subtitle}
               source="Source : RPG"
               onExport={onExport}
-              exportLabel="Exporter"
+              exportLabel="Télécharger le graphique de répartition des cultures"
               bordered={false}
             >
               <CulturesDoughnutTable ref={ref} items={items} total={total} tab={selectedTab} />

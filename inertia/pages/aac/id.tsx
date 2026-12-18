@@ -1,4 +1,4 @@
-import { Head, usePage } from '@inertiajs/react'
+import { Head, router, usePage } from '@inertiajs/react'
 import { fr } from '@codegouvfr/react-dsfr'
 
 import Layout from '~/ui/layouts/Layout'
@@ -11,7 +11,9 @@ import AacMapSection from '~/components/aac-id/aac-map-section'
 import { map } from 'lodash-es'
 import { useEffect, useState } from 'react'
 import AacTerritoireSection from '~/components/aac-id/aac-territoire-section'
-import AacAgricultureSection from '~/components/aac-id/aac-agriculture-section'
+import AacAgricultureSection, {
+  EVOLUTION_ANCHOR,
+} from '~/components/aac-id/aac-agriculture-section'
 import AacCommunesSection from '~/components/aac-id/aac-communes-section'
 import AacCaptages from '~/components/aac-id/aac-captages'
 import AacActionCard from '~/components/aac-id/aac-action-card'
@@ -36,16 +38,20 @@ export default function AacShow({ aac, isTerritoire, pmtilesUrl }: AacShowProps)
   const initialTab = urlParams.get('tab') === 'assolement' ? 'assolement' : 'captages'
   const [selectedTabId, setSelectedTabId] = useState(initialTab)
 
+  // L'ancre de l'évolution des cultures se trouve dans l'onglet assolement : elle l'ouvre, et
+  // la section agriculture se charge ensuite d'afficher la vue et d'y faire défiler la page
   useEffect(() => {
-    if (typeof window === 'undefined') return
-    const hash = window.location.hash.slice(1)
-    if (hash) {
-      const el = document.getElementById(hash)
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' })
-      }
+    const openAssolementFromHash = () => {
+      if (window.location.hash.slice(1) === EVOLUTION_ANCHOR) setSelectedTabId('assolement')
     }
-  }, [selectedTabId])
+    openAssolementFromHash()
+    const removeNavigateListener = router.on('navigate', openAssolementFromHash)
+    window.addEventListener('hashchange', openAssolementFromHash)
+    return () => {
+      removeNavigateListener()
+      window.removeEventListener('hashchange', openAssolementFromHash)
+    }
+  }, [])
 
   return (
     <Layout>
