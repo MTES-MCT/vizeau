@@ -1,6 +1,14 @@
 import SmallSection from '~/ui/SmallSection'
-import CulturesFilters from './cultures-filters'
+import CulturesFilters, { areAllCulturesVisible, getCulturesItems } from './cultures-filters'
 import MapLayerFilters from './map-layer-filters'
+
+function getVisibiliteAction(isVisible: boolean, setVisible: (visible: boolean) => void) {
+  return {
+    actionIcon: isVisible ? 'fr-icon-eye-off-line' : 'fr-icon-eye-line',
+    actionLabel: isVisible ? 'Tout masquer' : 'Tout afficher',
+    handleAction: () => setVisible(!isVisible),
+  }
+}
 
 export default function VisualisationRightSideBar({
   showParcelles = true,
@@ -78,13 +86,19 @@ export default function VisualisationRightSideBar({
         iconId="fr-icon-seedling-line"
         priority="secondary"
         hasBorder
+        {...(visibleCultures &&
+          onSetAllCulturesVisible &&
+          getCulturesItems(culturesInViewport).length > 0 &&
+          getVisibiliteAction(
+            areAllCulturesVisible(visibleCultures, culturesInViewport),
+            onSetAllCulturesVisible
+          ))}
       >
         {visibleCultures && onToggleCulture && onSetAllCulturesVisible && (
           <CulturesFilters
             visibleCultures={visibleCultures}
             culturesInViewport={culturesInViewport}
             onToggleCulture={onToggleCulture}
-            onSetAllCulturesVisible={onSetAllCulturesVisible}
           />
         )}
       </SmallSection>
