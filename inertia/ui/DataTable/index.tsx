@@ -197,7 +197,11 @@ export default function DataTable({
                                 )}
                                 aria-expanded={expanded}
                                 aria-controls={expanded ? detailId : undefined}
-                                onClick={() => toggleDetail(row.id)}
+                                onClick={(event) => {
+                                  // Déplier le détail ne doit jamais déclencher onRowClick (ouverture ou fermeture du tiroir)
+                                  event.stopPropagation()
+                                  toggleDetail(row.id)
+                                }}
                               >
                                 {detailLabel(row)}
                               </button>
