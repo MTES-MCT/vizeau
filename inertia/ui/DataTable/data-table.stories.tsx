@@ -49,7 +49,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Tableau de données simple. Une pastille de couleur précède la première cellule quand `color` est fourni. Au-delà de 10 lignes, le tableau a une hauteur fixe, défile verticalement et garde son en-tête visible. Une colonne `sortable` a un bouton de tri (croissant, décroissant, puis ordre initial) ; les lignes en gras restent en fin de tableau.',
+          'Tableau de données simple. Une pastille de couleur précède la première cellule quand `color` est fourni. Au-delà de 10 lignes, le tableau a une hauteur fixe, défile verticalement et garde son en-tête visible. Une colonne `sortable` a un bouton de tri (croissant, décroissant, puis ordre initial). Les lignes en gras restent en fin de tableau.',
       },
     },
   },
@@ -69,6 +69,20 @@ const meta = {
     },
     stickyFirstColumn: { control: 'boolean', description: 'Première colonne collante.' },
     activeRowIds: { control: 'object', description: 'Lignes mises en avant.' },
+    firstSortDirection: {
+      control: 'radio',
+      options: ['ascending', 'descending'],
+      description: 'Sens du premier clic. Le deuxième inverse, le troisième revient au départ.',
+    },
+    isMultiline: {
+      control: 'boolean',
+      description: 'Laisse le texte des cellules passer à la ligne.',
+    },
+    hasMaxHeight: {
+      control: 'boolean',
+      description: 'Défilement vertical au-delà de 10 lignes.',
+    },
+    onRowClick: { action: 'rowClick', description: 'Rend les lignes cliquables à la souris.' },
     renderActions: {
       control: false,
       description: 'Contenu de la colonne d’actions, fixée à droite.',
@@ -133,6 +147,15 @@ export const TriParDéfaut = {
   args: {
     ...Triable.args,
     defaultSort: { key: 'surface', direction: 'descending' },
+  },
+}
+
+export const TriDecroissantEtLignesCliquables = {
+  args: {
+    ...Triable.args,
+    isMultiline: true,
+    defaultSort: { key: 'part', direction: 'descending' },
+    firstSortDirection: 'descending',
   },
 }
 
