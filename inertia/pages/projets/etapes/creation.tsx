@@ -8,7 +8,9 @@ import { Alert } from '@codegouvfr/react-dsfr/Alert'
 import { Upload } from '@codegouvfr/react-dsfr/Upload'
 import TruncatedText from '~/ui/TruncatedText'
 import ProjectStepForm from '~/components/projets/form/project-step-form'
-import ProjectStepTagSelector from '~/components/projets/form/project-step-tag-selector'
+import ProjectStepTagSelector, {
+  type ProjectStepTagPageProps,
+} from '~/components/projets/form/project-step-tag-selector'
 import SmallSection from '~/ui/SmallSection'
 import { urlFor } from '~/client'
 import type { Data } from '@generated/data'
@@ -22,7 +24,11 @@ export type ProjectStepFormData = {
   documents?: File[]
 }
 
-export default function ProjectStepCreationPage({ projet }: { projet: Data.Project }) {
+export type ProjectStepCreationPageProps = ProjectStepTagPageProps & {
+  projet: Data.Project
+}
+
+export default function ProjectStepCreationPage({ projet }: ProjectStepCreationPageProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [tagInputValue, setTagInputValue] = useState('')
   const { data, setData, post, resetAndClearErrors } = useForm<ProjectStepFormData>({

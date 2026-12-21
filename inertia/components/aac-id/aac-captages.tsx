@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AacAnalysesSummaryJson, InstallationInfo } from '#types/aac'
 
-import Badge from '@codegouvfr/react-dsfr/Badge'
 import Button from '@codegouvfr/react-dsfr/Button'
 import Checkbox from '@codegouvfr/react-dsfr/Checkbox'
 import Tooltip from '@codegouvfr/react-dsfr/Tooltip'

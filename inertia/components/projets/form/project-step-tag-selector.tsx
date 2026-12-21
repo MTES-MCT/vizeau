@@ -21,7 +21,7 @@ type ProjectStepTagSelectorProps = {
   onChange: (values: number[]) => void
 }
 
-type ProjectStepTagPageProps = {
+export type ProjectStepTagPageProps = {
   filteredProjectStepTags: Data.ProjectStepTag[]
   lastCreatedProjectStepTag?: Data.ProjectStepTag[]
 }

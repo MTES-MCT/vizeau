@@ -6,7 +6,7 @@ import { Checkbox } from '@codegouvfr/react-dsfr/Checkbox'
 import SearchWithFilters from '~/ui/SearchWithFilters'
 import CheckboxCard from '~/ui/CheckboxCard'
 import { stringToColor } from '~/functions/colors'
-import type { ProjetFormData } from './projet-form'
+import type { ProjetFormData, ProjetFormPageProps } from './projet-form'
 
 const handleSearch = debounce((value: string) => {
   const params = new URLSearchParams(window.location.search)
@@ -25,7 +25,7 @@ export type CaptagesStepProps = {
 }
 
 export default function CaptagesStep({ data, setData }: CaptagesStepProps) {
-  const page = usePage<InferPageProps<ProjectsController, 'create'>>()
+  const page = usePage<ProjetFormPageProps>()
   const { installations, installationsMeta, installationsQueryString } = page.props
   const currentStepParam = new URLSearchParams(page.url.split('?')[1] || '').get('step') || '1'
 

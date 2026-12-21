@@ -8,11 +8,13 @@ import Layout from '~/ui/layouts/Layout'
 import ProjetForm, {
   ProjetFormData,
   ProjetFormErrors,
+  ProjetFormPageProps,
   createDefaultFormData,
 } from '~/components/projets/form/projet-form'
+import type { ProjectStepTagPageProps } from '~/components/projets/form/project-step-tag-selector'
 import { STEP_KEYS, STEPS } from '~/components/projets/form/steps_config'
 
-export default function ProjetCreationPage({}: any) {
+export default function ProjetCreationPage(_props: ProjetFormPageProps & ProjectStepTagPageProps) {
   const [stepsList, setStepsList] = useState<number[]>([
     STEP_KEYS.GENERAL_INFOS,
     STEP_KEYS.TERRITOIRES,
@@ -20,7 +22,7 @@ export default function ProjetCreationPage({}: any) {
     STEP_KEYS.CONSOLIDATIONS,
   ])
 
-  const { url, props } = usePage()
+  const { url, props } = usePage<ProjetFormPageProps>()
   const urlParams = new URLSearchParams(url.split('?')[1] || '')
   const stepFromUrl = parseInt(urlParams.get('step') || '1', 10)
   const currentStep = (

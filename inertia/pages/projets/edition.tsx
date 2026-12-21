@@ -5,7 +5,12 @@ import { Breadcrumb } from '@codegouvfr/react-dsfr/Breadcrumb'
 
 import Layout from '~/ui/layouts/Layout'
 
-import ProjetForm, { ProjetFormData, ProjetFormErrors } from '~/components/projets/form/projet-form'
+import ProjetForm, {
+  ProjetFormData,
+  ProjetFormErrors,
+  ProjetFormPageProps,
+} from '~/components/projets/form/projet-form'
+import type { Data } from '@generated/data'
 import { STEP_KEYS, STEPS } from '~/components/projets/form/steps_config'
 import { deriveAddedExploitationIds, getProjectExploitations } from '~/functions/projet_parcelles'
 
@@ -15,8 +20,16 @@ const OPTIONAL_STEP_KEYS: number[] = [
   STEP_KEYS.CAPTAGES,
 ]
 
-export default function ProjetEditionPage({ projet }: any) {
-  const { url, props } = usePage()
+export default function ProjetEditionPage({
+  projet,
+}: ProjetFormPageProps & { projet: Data.Project }) {
+  const { url, props } = usePage<ProjetFormPageProps>()
+  const {
+    exploitations: projetExploitations = [],
+    parcelles = [],
+    captages = [],
+    territoires = [],
+  } = projet
 
   const urlParams = new URLSearchParams(url.split('?')[1] || '')
   const stepFromUrl = parseInt(urlParams.get('step') || '1', 10)
@@ -27,9 +40,9 @@ export default function ProjetEditionPage({ projet }: any) {
       STEP_KEYS.TERRITOIRES,
       STEP_KEYS.CONSOLIDATIONS,
     ]
-    if (projet.exploitations.length > 0) stepIndexes.push(STEP_KEYS.EXPLOITATIONS)
-    if (projet.parcelles.length > 0) stepIndexes.push(STEP_KEYS.PARCELLES)
-    if (projet.captages.length > 0) stepIndexes.push(STEP_KEYS.CAPTAGES)
+    if (projetExploitations.length > 0) stepIndexes.push(STEP_KEYS.EXPLOITATIONS)
+    if (parcelles.length > 0) stepIndexes.push(STEP_KEYS.PARCELLES)
+    if (captages.length > 0) stepIndexes.push(STEP_KEYS.CAPTAGES)
 
     // Lien direct vers une étape optionnelle, ex. « Associer des exploitations » sur la fiche projet
     if (OPTIONAL_STEP_KEYS.includes(stepFromUrl) && !stepIndexes.includes(stepFromUrl)) {
@@ -44,15 +57,21 @@ export default function ProjetEditionPage({ projet }: any) {
     stepsList.includes(stepFromUrl) ? stepFromUrl : STEP_KEYS.GENERAL_INFOS
   ) as keyof typeof STEPS
 
-  const initialParcelles: ProjetFormData['parcelles']['items'] = projet.parcelles.map((p) => ({
-    id: p.id,
-    year: p.year,
-    rpgId: p.rpgId,
-    surface: p.surface,
-    cultureCode: p.cultureCode,
-    centroid: p.centroid ?? undefined,
-  }))
-  const initialExploitationIds: string[] = projet.exploitations.map((e) => e.id)
+  const initialParcelles: ProjetFormData['parcelles']['items'] = parcelles.flatMap((p) =>
+    p.rpgId === null
+      ? []
+      : [
+          {
+            id: p.id,
+            year: p.year,
+            rpgId: p.rpgId,
+            surface: p.surface,
+            cultureCode: p.cultureCode,
+            centroid: p.centroid ?? undefined,
+          },
+        ]
+  )
+  const initialExploitationIds: string[] = projetExploitations.map((e) => e.id)
 
   const initialFormData: ProjetFormData = {
     generalInfos: {
@@ -66,8 +85,7 @@ export default function ProjetEditionPage({ projet }: any) {
     // But the rest of the form is simpler by assuming there's something here at all times
     steps: [],
     parcelles: {
-      millesime:
-        projet.parcelles.length > 0 ? String(projet.parcelles[0].year) : props.rpgDefaultMillesime,
+      millesime: parcelles.length > 0 ? String(parcelles[0].year) : props.rpgDefaultMillesime,
       items: initialParcelles,
       // Le back ne stocke pas les exploitations ajoutées : on les déduit des parcelles enregistrées
       addedExploitationIds: deriveAddedExploitationIds(
@@ -76,8 +94,8 @@ export default function ProjetEditionPage({ projet }: any) {
       ),
     },
     exploitations: initialExploitationIds,
-    captages: projet.captages.map((c) => c.code),
-    territoireIds: projet.territoires.map((t) => t.id),
+    captages: captages.map((c) => c.code),
+    territoireIds: territoires.map((t) => t.id),
   }
 
   const { data, setData, errors, setError, patch, transform } =
@@ -103,7 +121,7 @@ export default function ProjetEditionPage({ projet }: any) {
         const found = props.installations?.find((c) => c.code === code)
         if (found) return [found.id]
         // Fallback pour les captages hors de la page de pagination actuelle
-        const existing = projet.captages.find((c) => c.code === code)
+        const existing = captages.find((c) => c.code === code)
         return existing ? [existing.id] : []
       }),
     }

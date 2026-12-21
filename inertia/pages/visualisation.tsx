@@ -43,7 +43,7 @@ const handleSearch = debounce((e: ChangeEvent<HTMLInputElement>) => {
 export type VisualisationPageProps = {
   filteredExploitations: Data.Exploitation[]
   queryString: Record<string, string | undefined>
-  unavailableParcellesIds: string[]
+  unavailableParcellesIds?: string[]
   aacs: AacSummaryJson[]
   aacMeta: {
     total: number
@@ -144,7 +144,7 @@ export default function VisualisationPage({
   }, [editMode, selectedExploitation, millesime])
 
   useEffect(() => {
-    if (!editMode) return
+    if (!editMode || !unavailableParcellesIds) return
     setLoadedUnavailableIds((previous) => ({ ...previous, [millesime]: unavailableParcellesIds }))
   }, [editMode, unavailableParcellesIds, millesime])
 
