@@ -18,8 +18,13 @@ export async function downloadCsv(url: string) {
     throw new Error(`Erreur lors de l'export : ${response.status} ${response.statusText}`)
   }
 
-  const blob = await response.blob()
-  const filename = getFilenameFromDisposition(response.headers.get('Content-Disposition'))
+  downloadBlob(
+    await response.blob(),
+    getFilenameFromDisposition(response.headers.get('Content-Disposition'))
+  )
+}
+
+export function downloadBlob(blob: Blob, filename: string) {
   const objectUrl = window.URL.createObjectURL(blob)
   const link = document.createElement('a')
 
