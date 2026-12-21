@@ -16,6 +16,7 @@ const LABEL_CLASSES: Record<PlaceholderSize, string> = {
   md: 'fr-mt-5v fr-mb-2v fr-text--md',
   lg: 'fr-mt-5v fr-mb-2v fr-text--xl',
 }
+const BUTTON_SIZES = { sm: 'small', md: 'medium', lg: 'large' } as const
 
 type IllustrationProps = {
   pictogram?: React.ElementType
@@ -101,9 +102,7 @@ export default function EmptyPlaceholder({
             size={size}
           />
           {label && (
-            <span className={`${LABEL_CLASSES[size]} text-center`} style={{ fontWeight: 300 }}>
-              {label}
-            </span>
+            <span className={`${LABEL_CLASSES[size]} text-center font-light`}>{label}</span>
           )}
         </div>
 
@@ -114,7 +113,7 @@ export default function EmptyPlaceholder({
 
       {buttonLabel && (
         <Button
-          size={size === 'lg' ? 'large' : size === 'sm' ? 'small' : 'medium'}
+          size={BUTTON_SIZES[size]}
           iconId={buttonIcon as any}
           onClick={handleClick}
           aria-label={actionAriaLabel || buttonLabel}

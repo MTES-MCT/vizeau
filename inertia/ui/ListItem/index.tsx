@@ -1,5 +1,6 @@
 import { Link } from '@adonisjs/inertia/react'
 import { fr } from '@codegouvfr/react-dsfr'
+import { cx } from '@codegouvfr/react-dsfr/tools/cx'
 
 import './list-item.css'
 
@@ -110,17 +111,19 @@ export default function ListItem({
   const isClickable = isLink || Boolean(onClick)
   // Un <button> ne peut pas contenir le bouton du menu d'actions
   const isButton = !isLink && Boolean(onClick) && !actions?.length
-  const Wrapper = isLink ? Link : isButton ? 'button' : 'div'
-  const wrapperProps =
-    isLink && linkProps
-      ? {
-          href: linkProps.href,
-          preserveScroll: linkProps.preserveScroll,
-          preserveState: linkProps.preserveState,
-        }
-      : isButton
-        ? { type: 'button' as const }
-        : {}
+  let Wrapper: typeof Link | 'button' | 'div' = 'div'
+  let wrapperProps = {}
+  if (isLink && linkProps) {
+    Wrapper = Link
+    wrapperProps = {
+      href: linkProps.href,
+      preserveScroll: linkProps.preserveScroll,
+      preserveState: linkProps.preserveState,
+    }
+  } else if (isButton) {
+    Wrapper = 'button'
+    wrapperProps = { type: 'button' }
+  }
   const handleClick = onClick
     ? (e: React.MouseEvent) => {
         e.stopPropagation()
@@ -128,14 +131,12 @@ export default function ListItem({
         onClick()
       }
     : undefined
-  const wrapperClassName = [
+  const wrapperClassName = cx(
     isClickable && 'list-item-effect',
     onClick && 'cursor-pointer',
     isButton && 'w-full text-left',
-    disabled && 'relative',
-  ]
-    .filter(Boolean)
-    .join(' ')
+    disabled && 'relative'
+  )
   const disabledProps = disabled ? { 'aria-disabled': true } : {}
   const disabledOverlay = disabled && (
     <div className="list-item-disabled-overlay" aria-hidden="true" />
