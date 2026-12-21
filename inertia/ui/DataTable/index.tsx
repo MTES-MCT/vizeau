@@ -9,7 +9,7 @@ const SCROLL_THRESHOLD = 10
 export type DataTableColumn = {
   key: string
   label: string
-  // Remplace le libellé dans l'en-tête, qui reste lu par les lecteurs d'écran
+  // Remplace le libellé à l'écran. Seule une colonne triable garde le libellé pour les lecteurs d'écran, via son bouton de tri
   header?: ReactNode
   align?: 'left' | 'right'
   // Réservé aux colonnes numériques
