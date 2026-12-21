@@ -1,5 +1,5 @@
 import ReactDOMServer from 'react-dom/server'
-import { createInertiaApp, router } from '@inertiajs/react'
+import { createInertiaApp, router, type ResolvedComponent } from '@inertiajs/react'
 import { TuyauProvider } from '@adonisjs/inertia/react'
 import { client } from '~/client'
 import { Toaster } from '~/ui/Toaster'
@@ -14,8 +14,10 @@ export default function render(page: any) {
     page,
     render: ReactDOMServer.renderToString,
     resolve: (name) => {
-      const pages = import.meta.glob('./pages/**/*.tsx', { eager: true })
-      return pages[`./pages/${name}.tsx`]
+      const pages = import.meta.glob<{ default: ResolvedComponent }>('./pages/**/*.tsx', {
+        eager: true,
+      })
+      return pages[`./pages/${name}.tsx`].default
     },
     setup({ App, props }) {
       showFlashToasts(props.initialPage.flash as FlashMessages | undefined)

@@ -7,7 +7,7 @@ import '@codegouvfr/react-dsfr/dsfr/dsfr.css'
 import '@codegouvfr/react-dsfr/dsfr/utility/icons/icons.css'
 import './css/app.css'
 import { hydrateRoot } from 'react-dom/client'
-import { createInertiaApp, router } from '@inertiajs/react'
+import { createInertiaApp, router, type ResolvedComponent } from '@inertiajs/react'
 import { resolvePageComponent } from '@adonisjs/inertia/helpers'
 import { fr } from '@codegouvfr/react-dsfr'
 
@@ -27,8 +27,12 @@ createInertiaApp({
 
   title: (title) => `${title} - ${appName}`,
 
-  resolve: (name) => {
-    return resolvePageComponent(`./pages/${name}.tsx`, import.meta.glob('./pages/**/*.tsx'))
+  resolve: async (name) => {
+    const page = await resolvePageComponent(
+      `./pages/${name}.tsx`,
+      import.meta.glob<{ default: ResolvedComponent }>('./pages/**/*.tsx')
+    )
+    return page.default
   },
 
   setup({ el, App, props }) {
