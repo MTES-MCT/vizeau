@@ -14,6 +14,7 @@ import {
 } from '~/components/projets/form'
 import { STEP_KEYS, STEPS } from '~/components/projets/form/steps_config'
 import type { Data } from '@generated/data'
+import type { PaginatedJson } from '#types/models'
 
 // Attach components to steps (done here to avoid circular imports)
 STEPS[STEP_KEYS.GENERAL_INFOS].component = GeneralInfosStep
@@ -32,6 +33,14 @@ export type ProjetFormPageProps = {
   pmtilesUrl: string
   exploitations: Data.Exploitation[]
   aacs: Data.Territoire.Variants['forEmprise'][]
+  territoires: PaginatedJson<Data.Territoire>
+  installations: Data.Captage[]
+  installationsMeta: { total: number; perPage: number; currentPage: number; lastPage: number }
+  installationsQueryString: {
+    installationsRecherche: string
+    installationsPage: string
+    showActifOnly: string
+  }
   /** Projet tel qu'enregistré, en édition seulement. */
   projet?: Data.Project
 }

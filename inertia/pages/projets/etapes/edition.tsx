@@ -8,7 +8,9 @@ import { Upload } from '@codegouvfr/react-dsfr/Upload'
 import { FlashMessages } from '~/components/flash-message'
 import TruncatedText from '~/ui/TruncatedText'
 import ProjectStepForm from '~/components/projets/form/project-step-form'
-import ProjectStepTagSelector from '~/components/projets/form/project-step-tag-selector'
+import ProjectStepTagSelector, {
+  type ProjectStepTagPageProps,
+} from '~/components/projets/form/project-step-tag-selector'
 import type { ProjectStepFormData } from '~/pages/projets/etapes/creation'
 import { getProjectStepTitle } from '~/functions/project_steps'
 import { useTimeZone } from '~/hooks/use_time_zone'
@@ -16,8 +18,12 @@ import SmallSection from '~/ui/SmallSection'
 import ProjectStepDocumentList from '~/components/projets/project-step-document-list'
 import { useRef } from 'react'
 import { urlFor } from '~/client'
+import type { Data } from '@generated/data'
 
-export default function ProjectStepEditionPage({ projet, step }: any) {
+export default function ProjectStepEditionPage({
+  projet,
+  step,
+}: ProjectStepTagPageProps & { projet: Data.Project; step: Data.ProjectStep }) {
   const timeZone = useTimeZone()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [tagInputValue, setTagInputValue] = useState('')
@@ -27,7 +33,7 @@ export default function ProjectStepEditionPage({ projet, step }: any) {
     note: step.note || '',
     date: step.date?.slice(0, 10) || '',
     documents: [],
-    tags: step.tags.map((tag) => tag.id) || [],
+    tags: step.tags?.map((tag) => tag.id) ?? [],
   })
 
   const handleSubmit = (e: React.FormEvent) => {

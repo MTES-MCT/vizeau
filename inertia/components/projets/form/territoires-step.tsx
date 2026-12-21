@@ -6,8 +6,6 @@ import React from 'react'
 import SelectedTerritoires, { getTerritoireTitle } from '~/components/selected-territoires'
 import CheckboxCard from '~/ui/CheckboxCard'
 import type { ProjetFormData, ProjetFormPageProps } from './projet-form'
-import type { PaginatedJson } from '#types/models'
-import type { Data } from '@generated/data'
 
 type TerritoiresStepProps = {
   data: ProjetFormData
@@ -15,9 +13,7 @@ type TerritoiresStepProps = {
 }
 
 export default function TerritoiresStep({ data, setData }: TerritoiresStepProps) {
-  const { territoires, aacs } = usePage<
-    ProjetFormPageProps & { territoires: PaginatedJson<Data.Territoire> }
-  >().props
+  const { territoires, aacs } = usePage<ProjetFormPageProps>().props
   const selectedIds = data.territoireIds ?? []
 
   function handleChange(id: string, checked: boolean) {
@@ -68,7 +64,6 @@ export default function TerritoiresStep({ data, setData }: TerritoiresStepProps)
                 router.reload({
                   only: ['territoires'],
                   data: { territoiresPage: String(pageNumber) },
-                  preserveState: true,
                   replace: true,
                 })
               },
