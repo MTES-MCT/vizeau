@@ -9,7 +9,10 @@ const SCROLL_THRESHOLD = 10
 export type DataTableColumn = {
   key: string
   label: string
+  // Remplace le libellé à l'écran. Seule une colonne triable garde le libellé pour les lecteurs d'écran, via son bouton de tri
+  header?: ReactNode
   align?: 'left' | 'right'
+  // Réservé aux colonnes numériques
   sortable?: boolean
 }
 
@@ -22,16 +25,22 @@ export type DataTableRow = {
   emphasis?: boolean
 }
 
-export type DataTableSort = { key: string; direction: 'ascending' | 'descending' }
+export type DataTableSortDirection = 'ascending' | 'descending'
+export type DataTableSort = { key: string; direction: DataTableSortDirection }
 
 export type DataTableProps = {
   columns: DataTableColumn[]
   rows: DataTableRow[]
   caption?: string
   defaultSort?: DataTableSort
+  firstSortDirection?: DataTableSortDirection
+  isMultiline?: boolean
+  hasMaxHeight?: boolean
   stickyFirstColumn?: boolean
   activeRowIds?: string[]
   onRowHover?: (id: string | null) => void
+  // Pour le clavier, prévoir un bouton dans la ligne : son clic remonte jusqu'ici
+  onRowClick?: (id: string) => void
   // Ajoute une dernière colonne, toujours fixée à droite
   renderActions?: (row: DataTableRow) => ReactNode
   actionsLabel?: string
@@ -44,9 +53,13 @@ export default function DataTable({
   rows,
   caption,
   defaultSort,
+  firstSortDirection = 'ascending',
+  isMultiline = false,
+  hasMaxHeight = true,
   stickyFirstColumn,
   activeRowIds,
   onRowHover,
+  onRowClick,
   renderActions,
   actionsLabel = 'Actions',
   renderDetail,
@@ -56,7 +69,7 @@ export default function DataTable({
   const [expandedRowId, setExpandedRowId] = useState<string | null>(null)
   const detailId = useId()
   const hasActionsColumn = Boolean(renderActions || renderDetail)
-  const scrollable = rows.length > SCROLL_THRESHOLD
+  const scrollable = hasMaxHeight && rows.length > SCROLL_THRESHOLD
   const cellClassName = (column: DataTableColumn, index: number) =>
     cx(
       column.align === 'right' && 'fr-cell--right',
@@ -65,21 +78,30 @@ export default function DataTable({
 
   const toggleSort = (key: string) =>
     setSort((current) => {
-      if (current?.key !== key) return { key, direction: 'ascending' }
-      return current.direction === 'ascending' ? { key, direction: 'descending' } : null
+      if (current?.key !== key) return { key, direction: firstSortDirection }
+      if (current.direction !== firstSortDirection) return defaultSort ?? null
+      const direction = firstSortDirection === 'ascending' ? 'descending' : 'ascending'
+      return { key, direction }
     })
 
   const toggleDetail = (id: string) => setExpandedRowId((current) => (current === id ? null : id))
 
   const handleRowClick = (event: MouseEvent, id: string) => {
+    if (onRowClick) return onRowClick(id)
     if ((event.target as HTMLElement).closest('a, button, input')) return
     toggleDetail(id)
   }
+  const isRowClickable = Boolean(onRowClick || renderDetail)
 
   const sortedRows = sort ? sortRows(rows, sort.key, sort.direction) : rows
 
   return (
-    <div className="fr-table fr-table--sm fr-table--no-caption fr-m-0 data-table">
+    <div
+      className={cx(
+        'fr-table fr-table--sm fr-table--no-caption fr-m-0 data-table',
+        isMultiline && 'fr-table--multiline'
+      )}
+    >
       <div className="fr-table__wrapper">
         <div
           className={cx('fr-table__container', scrollable && 'data-table__container--scroll')}
@@ -105,7 +127,7 @@ export default function DataTable({
                               column.align === 'right' && 'data-table__sort--right'
                             )}
                           >
-                            <span>{column.label}</span>
+                            <span>{column.header ?? column.label}</span>
                             <button
                               type="button"
                               className="fr-btn fr-btn--sm fr-btn--sort"
@@ -118,7 +140,7 @@ export default function DataTable({
                             </button>
                           </div>
                         ) : (
-                          column.label
+                          (column.header ?? column.label)
                         )}
                       </div>
                     </th>
@@ -142,11 +164,11 @@ export default function DataTable({
                         className={cx(
                           row.emphasis && 'data-table__emphasis',
                           (activeRowIds?.includes(row.id) || expanded) && 'data-table__active',
-                          renderDetail && 'cursor-pointer'
+                          isRowClickable && 'cursor-pointer'
                         )}
                         onMouseEnter={onRowHover ? () => onRowHover(row.id) : undefined}
                         onClick={
-                          renderDetail ? (event) => handleRowClick(event, row.id) : undefined
+                          isRowClickable ? (event) => handleRowClick(event, row.id) : undefined
                         }
                       >
                         {columns.map((column, index) => (
@@ -175,7 +197,11 @@ export default function DataTable({
                                 )}
                                 aria-expanded={expanded}
                                 aria-controls={expanded ? detailId : undefined}
-                                onClick={() => toggleDetail(row.id)}
+                                onClick={(event) => {
+                                  // Déplier le détail ne doit jamais déclencher onRowClick (ouverture ou fermeture du tiroir)
+                                  event.stopPropagation()
+                                  toggleDetail(row.id)
+                                }}
                               >
                                 {detailLabel(row)}
                               </button>

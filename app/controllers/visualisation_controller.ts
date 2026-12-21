@@ -36,9 +36,10 @@ export default class VisualisationController {
   async index({ request, response, inertia, auth }: HttpContext) {
     // Ensure millesime is present in query string
     if (!request.qs().millesime) {
-      const qs = request.qs()
-      qs.millesime = env.get('RPG_DEFAULT_MILLESIME')
-      return response.redirect().toPath(`/visualisation?${new URLSearchParams(qs).toString()}`)
+      return response
+        .redirect()
+        .withQs({ ...request.qs(), millesime: env.get('RPG_DEFAULT_MILLESIME') })
+        .toRoute('visualisation.index')
     }
 
     const user = auth.getUserOrFail()

@@ -12,6 +12,7 @@ import {
 } from 'chart.js'
 
 import { Bar } from 'react-chartjs-2'
+import { useChartColors } from '~/hooks/use_chart_colors'
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip, Legend)
 
@@ -33,13 +34,15 @@ export type VerticalChartBarProps = {
   yAxisLabel?: string
   unit?: string
   chartHeight?: number
+  ariaLabel?: string
 }
 
 const VerticalChartBar = forwardRef<ChartJS<'bar'> | undefined, VerticalChartBarProps>(
   function VerticalChartBar(
-    { chartItems, legendSize = 'sm', yAxisLabel = '', unit = '', chartHeight = 400 },
+    { chartItems, legendSize = 'sm', yAxisLabel = '', unit = '', chartHeight = 400, ariaLabel },
     ref
   ) {
+    const colors = useChartColors()
     const legendSizeMap = {
       sm: { box: 15, font: 12 },
       md: { box: 20, font: 16 },
@@ -53,17 +56,22 @@ const VerticalChartBar = forwardRef<ChartJS<'bar'> | undefined, VerticalChartBar
       scales: {
         x: {
           stacked: true,
+          ticks: { color: colors.text },
+          grid: { color: colors.grid },
         },
 
         y: {
           stacked: true,
           beginAtZero: true,
+          ticks: { color: colors.text },
+          grid: { color: colors.grid },
 
           ...(yAxisLabel
             ? {
                 title: {
                   display: true,
                   text: yAxisLabel,
+                  color: colors.text,
                   font: {
                     size: 14,
                     weight: 'bold',
@@ -81,6 +89,7 @@ const VerticalChartBar = forwardRef<ChartJS<'bar'> | undefined, VerticalChartBar
           align: 'start',
 
           labels: {
+            color: colors.text,
             boxWidth: legendSizeMap[legendSize].box,
             boxHeight: legendSizeMap[legendSize].box,
             font: {
@@ -90,9 +99,7 @@ const VerticalChartBar = forwardRef<ChartJS<'bar'> | undefined, VerticalChartBar
         },
 
         tooltip: {
-          backgroundColor: 'rgb(255, 255, 255)',
-          titleColor: 'rgb(0, 0, 0)',
-          bodyColor: 'rgb(0, 0, 0)',
+          ...colors.tooltip,
 
           titleFont: {
             size: 16,
@@ -105,7 +112,6 @@ const VerticalChartBar = forwardRef<ChartJS<'bar'> | undefined, VerticalChartBar
 
           padding: 10,
           titleMarginBottom: 10,
-          borderColor: 'rgba(0, 0, 0, 0.1)',
           borderWidth: 1,
 
           callbacks: {
@@ -148,7 +154,7 @@ const VerticalChartBar = forwardRef<ChartJS<'bar'> | undefined, VerticalChartBar
 
     return (
       <div style={{ height: `${chartHeight}px` }}>
-        <Bar ref={ref} options={options} data={data} />
+        <Bar ref={ref} options={options} data={data} aria-label={ariaLabel} />
       </div>
     )
   }

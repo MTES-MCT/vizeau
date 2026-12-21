@@ -1,27 +1,34 @@
 import { values } from 'lodash-es'
 import { GROUPES_CULTURAUX } from '~/functions/cultures_group'
 
-import Button from '@codegouvfr/react-dsfr/Button'
 import LegendItem from '~/ui/LegendItem'
+
+export function getCulturesItems(culturesInViewport: string[] | null) {
+  return values(GROUPES_CULTURAUX).filter(
+    (culture) => !culturesInViewport || culturesInViewport.includes(String(culture.group_code))
+  )
+}
+
+export function areAllCulturesVisible(
+  visibleCultures: string[],
+  culturesInViewport: string[] | null
+) {
+  return getCulturesItems(culturesInViewport).every((culture) =>
+    visibleCultures.includes(String(culture.group_code))
+  )
+}
 
 export default function CulturesFilters({
   visibleCultures,
   culturesInViewport,
   onToggleCulture,
-  onSetAllCulturesVisible,
 }: {
   visibleCultures: string[]
   /** `null` pour afficher toutes les cultures. */
   culturesInViewport: string[] | null
   onToggleCulture: (code: string) => void
-  onSetAllCulturesVisible: (visible: boolean) => void
 }) {
-  const culturesItems = values(GROUPES_CULTURAUX).filter(
-    (culture) => !culturesInViewport || culturesInViewport.includes(String(culture.group_code))
-  )
-  const allVisible = culturesItems.every((culture) =>
-    visibleCultures.includes(String(culture.group_code))
-  )
+  const culturesItems = getCulturesItems(culturesInViewport)
 
   if (culturesItems.length === 0) {
     return <p className="fr-text--sm fr-mb-0">Aucune culture dans la zone visible de la carte.</p>
@@ -29,17 +36,6 @@ export default function CulturesFilters({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex justify-end mb-2">
-        <Button
-          priority="tertiary no outline"
-          size="small"
-          onClick={() => onSetAllCulturesVisible(!allVisible)}
-          iconId={allVisible ? 'fr-icon-eye-off-line' : 'fr-icon-eye-line'}
-        >
-          {allVisible ? 'Tout masquer' : 'Tout afficher'}
-        </Button>
-      </div>
-
       <div className="flex flex-col gap-1">
         {culturesItems.map((culture) => {
           const isVisible = visibleCultures.includes(String(culture.group_code))

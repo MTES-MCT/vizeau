@@ -26,7 +26,10 @@ export function useFetch<T>(
   })
 
   useEffect(() => {
-    if (url === null) return
+    if (url === null) {
+      setLoading(false)
+      return
+    }
 
     const controller = new AbortController()
     setLoading(true)
@@ -45,7 +48,10 @@ export function useFetch<T>(
       .catch((err) => {
         if (err.name !== 'AbortError') setError(errorMessage)
       })
-      .finally(() => setLoading(false))
+      .finally(() => {
+        // Une requête annulée ne met pas fin au chargement de celle qui la remplace
+        if (!controller.signal.aborted) setLoading(false)
+      })
 
     return () => controller.abort()
   }, [url, errorMessage])

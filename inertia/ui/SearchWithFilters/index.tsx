@@ -9,6 +9,7 @@ export type SearchWithFiltersProps = {
   searchPlaceholder?: string
   onSearchChange: (e: ChangeEvent<HTMLInputElement>) => void
   defaultSearchValue?: string
+  searchValue?: string
   activeFiltersCount?: number
   children?: ReactNode
 }
@@ -16,7 +17,8 @@ export type SearchWithFiltersProps = {
 export default function SearchWithFilters({
   searchPlaceholder = 'Rechercher',
   onSearchChange,
-  defaultSearchValue = '',
+  defaultSearchValue,
+  searchValue,
   activeFiltersCount = 0,
   children,
 }: SearchWithFiltersProps) {
@@ -34,6 +36,7 @@ export default function SearchWithFilters({
               placeholder={searchPlaceholder}
               type={type}
               onChange={onSearchChange}
+              value={searchValue}
               defaultValue={defaultSearchValue}
             />
           )}

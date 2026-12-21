@@ -1,5 +1,5 @@
 import SmallSection from '~/ui/SmallSection'
-import CulturesFilters from './cultures-filters'
+import CulturesFilters, { areAllCulturesVisible, getCulturesItems } from './cultures-filters'
 import MapLayerFilters from './map-layer-filters'
 
 export default function VisualisationRightSideBar({
@@ -45,6 +45,13 @@ export default function VisualisationRightSideBar({
   onSetAllCulturesVisible?: (visible: boolean) => void
   culturesInViewport?: string[] | null
 }) {
+  const canToggleAllCultures = Boolean(
+    visibleCultures && onSetAllCulturesVisible && getCulturesItems(culturesInViewport).length > 0
+  )
+  const allCulturesVisible = Boolean(
+    visibleCultures && areAllCulturesVisible(visibleCultures, culturesInViewport)
+  )
+
   return (
     <div className="flex flex-col gap-2 fr-p-1w">
       <SmallSection
@@ -78,13 +85,17 @@ export default function VisualisationRightSideBar({
         iconId="fr-icon-seedling-line"
         priority="secondary"
         hasBorder
+        actionIcon={allCulturesVisible ? 'fr-icon-eye-off-line' : 'fr-icon-eye-line'}
+        actionLabel={allCulturesVisible ? 'Tout masquer' : 'Tout afficher'}
+        handleAction={
+          canToggleAllCultures ? () => onSetAllCulturesVisible?.(!allCulturesVisible) : undefined
+        }
       >
-        {visibleCultures && onToggleCulture && onSetAllCulturesVisible && (
+        {visibleCultures && onToggleCulture && (
           <CulturesFilters
             visibleCultures={visibleCultures}
             culturesInViewport={culturesInViewport}
             onToggleCulture={onToggleCulture}
-            onSetAllCulturesVisible={onSetAllCulturesVisible}
           />
         )}
       </SmallSection>

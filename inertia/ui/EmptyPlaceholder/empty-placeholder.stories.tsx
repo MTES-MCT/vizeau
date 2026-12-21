@@ -17,11 +17,11 @@ const meta = {
     },
     size: {
       control: 'radio',
-      options: ['md', 'lg'],
-      description: 'Taille du placeholder (medium ou large)',
+      options: ['sm', 'md', 'lg'],
+      description: 'Taille du placeholder (small, medium ou large)',
       table: {
         defaultValue: { summary: 'md' },
-        type: { summary: "'md' | 'lg'" },
+        type: { summary: "'sm' | 'md' | 'lg'" },
       },
     },
     label: {
@@ -127,6 +127,17 @@ export const TailleGrande = {
     size: 'lg',
     label: 'Aucune donnée disponible',
     hint: 'Commencez par créer votre premier élément',
+  },
+}
+
+export const TaillePetite = {
+  args: {
+    size: 'sm',
+    pictogram: undefined,
+    illustrativeIcon: 'fr-icon-test-tube-line',
+    label: 'Aucune analyse disponible pour ce point de prélèvement.',
+    hint: undefined,
+    buttonLabel: undefined,
   },
 }
 

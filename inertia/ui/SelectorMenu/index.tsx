@@ -4,7 +4,7 @@ import Button from '@codegouvfr/react-dsfr/Button'
 import Input from '@codegouvfr/react-dsfr/Input'
 import DropdownItem from '../InputWithSelector/dropdown-item'
 import { OptionType } from '../InputWithSelector'
-import React, { useId, useState } from 'react'
+import React, { useId, useLayoutEffect, useRef, useState } from 'react'
 
 const MENU_MAX_HEIGHT = '190px'
 const MENU_Z_INDEX = 9999
@@ -18,14 +18,16 @@ export type SelectorMenuProps<T extends string | number> = {
   searchPlaceholder?: string
   onClearAll?: () => void
   type?: 'checkbox' | 'radio'
+  minWidth?: number
   onOptionChange: (updatedOption: OptionType<T>) => void
 }
 
 type GroupHeaderProps = {
+  id: string
   groupName: string
 }
 
-function GroupHeader({ groupName }: GroupHeaderProps) {
+function GroupHeader({ id, groupName }: GroupHeaderProps) {
   return (
     <div
       className="font-bold fr-p-2v"
@@ -33,9 +35,7 @@ function GroupHeader({ groupName }: GroupHeaderProps) {
         background: fr.colors.decisions.background.actionHigh.blueFrance.default,
         color: fr.colors.decisions.background.default.grey.default,
       }}
-      id={`group-${groupName}`}
-      role="heading"
-      aria-level={2}
+      id={id}
     >
       {groupName}
     </div>
@@ -58,9 +58,11 @@ function OptionGroup<T extends string | number>({
   type,
   onToggle,
 }: OptionGroupProps<T>) {
+  const headerId = useId()
+
   return (
-    <div key={groupName} role="group" aria-labelledby={`group-${groupName}`}>
-      {groupName && <GroupHeader groupName={groupName} />}
+    <div role={groupName ? 'group' : undefined} aria-labelledby={groupName ? headerId : undefined}>
+      {groupName && <GroupHeader id={headerId} groupName={groupName} />}
       {options.map((option, index) => (
         <DropdownItem
           key={option.value}
@@ -84,9 +86,20 @@ export default function SelectorMenu<T extends string | number>({
   searchPlaceholder,
   onClearAll,
   type = 'checkbox',
+  minWidth,
 }: SelectorMenuProps<T>) {
   const [searchTerm, setSearchTerm] = useState('')
   const menuId = useId()
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [isAlignedRight, setIsAlignedRight] = useState(false)
+
+  // Un menu plus large que son bouton peut sortir de l'écran : il s'aligne alors à droite du bouton
+  useLayoutEffect(() => {
+    const menu = menuRef.current
+    if (!minWidth || !menu) return
+    setIsAlignedRight(menu.getBoundingClientRect().right > document.documentElement.clientWidth)
+  }, [minWidth])
+
   const normalize = (text: string) =>
     text
       .normalize('NFD')
@@ -115,14 +128,16 @@ export default function SelectorMenu<T extends string | number>({
 
   return (
     <div
+      ref={menuRef}
       className="absolute shadow-lg flex flex-col gap-1 fr-p-2v"
       style={{
         top: '100%',
-        left: 0,
+        left: isAlignedRight ? 'auto' : 0,
         right: 0,
         zIndex: MENU_Z_INDEX,
         background: fr.colors.decisions.background.default.grey.default,
         width: isMenuFullWidth ? '100%' : 'fit-content',
+        minWidth,
       }}
     >
       {/* L'en-tête reste hors de la zone qui défile pour garder la recherche visible */}
@@ -162,8 +177,6 @@ export default function SelectorMenu<T extends string | number>({
       <div
         className="flex flex-col gap-1"
         style={{ maxHeight: MENU_MAX_HEIGHT, overflowY: 'auto', overflowX: 'hidden' }}
-        role={hasOptions ? 'listbox' : undefined}
-        aria-multiselectable={hasOptions && type === 'checkbox' ? true : undefined}
       >
         {hasOptions ? (
           groupNames.map((groupName) => (

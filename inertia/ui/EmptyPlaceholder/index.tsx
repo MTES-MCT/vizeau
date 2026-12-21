@@ -3,20 +3,35 @@ import Button from '@codegouvfr/react-dsfr/Button'
 
 import './empty-placeholder.css'
 
+type PlaceholderSize = 'sm' | 'md' | 'lg'
+
+const PICTOGRAM_SIZES: Record<PlaceholderSize, number> = { sm: 56, md: 110, lg: 320 }
+const ICON_CLASSES: Record<PlaceholderSize, string> = {
+  sm: '',
+  md: 'custom-size',
+  lg: 'custom-size-large',
+}
+const LABEL_CLASSES: Record<PlaceholderSize, string> = {
+  sm: 'fr-mt-2v fr-mb-0 fr-text--sm',
+  md: 'fr-mt-5v fr-mb-2v fr-text--md',
+  lg: 'fr-mt-5v fr-mb-2v fr-text--xl',
+}
+const BUTTON_SIZES = { sm: 'small', md: 'medium', lg: 'large' } as const
+
 type IllustrationProps = {
   pictogram?: React.ElementType
   illustrativeIcon?: string
   illustrationSrc?: string
-  isLarge?: boolean
+  size: PlaceholderSize
 }
 
 const Illustration = ({
-  isLarge,
+  size,
   pictogram,
   illustrativeIcon,
   illustrationSrc,
 }: IllustrationProps) => {
-  const customSize = isLarge ? 320 : 110
+  const customSize = PICTOGRAM_SIZES[size]
 
   if (pictogram) {
     const PictogramComponent = pictogram
@@ -25,7 +40,7 @@ const Illustration = ({
   if (illustrativeIcon) {
     return (
       <span
-        className={`${illustrativeIcon} custom-size${isLarge ? '-large' : ''}`}
+        className={`${illustrativeIcon} ${ICON_CLASSES[size]}`}
         aria-hidden="true"
         style={{
           color: fr.colors.decisions.text.actionHigh.blueFrance.default,
@@ -42,7 +57,7 @@ const Illustration = ({
 
 export type EmptyPlaceholderProps = {
   priority?: 'primary' | 'secondary'
-  size?: 'md' | 'lg'
+  size?: PlaceholderSize
   label: string
   illustrativeIcon?: string
   illustrationSrc?: string
@@ -84,26 +99,21 @@ export default function EmptyPlaceholder({
             pictogram={pictogram}
             illustrativeIcon={illustrativeIcon}
             illustrationSrc={illustrationSrc}
-            isLarge={size === 'lg'}
+            size={size}
           />
           {label && (
-            <span
-              className={`fr-mt-5v fr-mb-2v fr-text--${size === 'md' ? 'md' : 'xl'} text-center`}
-              style={{ fontWeight: 300 }}
-            >
-              {label}
-            </span>
+            <span className={`${LABEL_CLASSES[size]} text-center font-light`}>{label}</span>
           )}
         </div>
 
         {hint && (
-          <p className={`fr-text--${size === 'md' ? 'sm' : 'md'} text-center font-bold`}>{hint}</p>
+          <p className={`fr-text--${size === 'lg' ? 'md' : 'sm'} text-center font-bold`}>{hint}</p>
         )}
       </div>
 
       {buttonLabel && (
         <Button
-          size={size === 'md' ? 'medium' : 'large'}
+          size={BUTTON_SIZES[size]}
           iconId={buttonIcon as any}
           onClick={handleClick}
           aria-label={actionAriaLabel || buttonLabel}

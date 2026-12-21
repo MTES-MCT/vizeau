@@ -74,8 +74,6 @@ export default function DropdownItem<T extends string | number>({
       style={{
         borderBottom: `${isLast ? 'none' : `solid 1px ${fr.colors.decisions.border.default.grey.default}`}`,
       }}
-      role="option"
-      aria-selected={item.isSelected}
     >
       <div className="flex-1">
         {type === 'radio' ? (
