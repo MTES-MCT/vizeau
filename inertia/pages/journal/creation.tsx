@@ -22,7 +22,14 @@ export type LogEntryFormData = {
   }>
 }
 
-export default function TaskCreationPage({ exploitation }: { exploitation: Data.Exploitation }) {
+export type TaskCreationPageProps = {
+  exploitation: Data.Exploitation
+  filteredLogEntryTags: Data.LogEntryTag[]
+  lastCreatedLogEntryTag?: Data.LogEntryTag[]
+  existingLogEntryTags?: Data.LogEntryTag[]
+}
+
+export default function TaskCreationPage({ exploitation }: TaskCreationPageProps) {
   const [inputValue, setInputValue] = useState('')
   const { data, setData, post, resetAndClearErrors } = useForm<LogEntryFormData>({
     title: '',
