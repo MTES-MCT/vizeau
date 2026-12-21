@@ -55,7 +55,7 @@ export default function MapLayout({
           className={`transition-all duration-300 ease-in-out flex ${leftSidebarOpen ? 'w-170' : 'w-0'}`}
         >
           {leftSidebarOpen && (
-            <div className="flex-1 overflow-auto">
+            <div className="flex-1 overflow-auto [scrollbar-gutter:stable]">
               <div
                 className="flex items-center fr-pl-2v"
                 style={{
@@ -132,7 +132,7 @@ export default function MapLayout({
       {/* Right Sidebar */}
       {rightContent && (
         <div
-          className={`transition-all duration-300 ease-in-out flex flex-col ${rightSidebarOpen ? 'w-120' : 'w-0'}`}
+          className={`transition-all duration-300 ease-in-out flex flex-col shrink-0 ${rightSidebarOpen ? 'w-90' : 'w-0'}`}
         >
           {rightSidebarOpen && (
             <div className="flex flex-col h-full">
