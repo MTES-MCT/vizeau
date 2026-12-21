@@ -91,7 +91,7 @@ export default function VisualisationRightSideBar({
           canToggleAllCultures ? () => onSetAllCulturesVisible?.(!allCulturesVisible) : undefined
         }
       >
-        {visibleCultures && onToggleCulture && onSetAllCulturesVisible && (
+        {visibleCultures && onToggleCulture && (
           <CulturesFilters
             visibleCultures={visibleCultures}
             culturesInViewport={culturesInViewport}
