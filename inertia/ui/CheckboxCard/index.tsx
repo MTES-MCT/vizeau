@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { fr } from '@codegouvfr/react-dsfr'
 
 import TruncatedText from '../TruncatedText'
@@ -16,6 +17,7 @@ export type CheckboxCardProps = {
   tags?: TagsListProps['tags']
   isSelected?: boolean
   onCheck?: (value: string, checked: boolean) => void
+  footer?: ReactNode
 }
 
 export default function CheckboxCard({
@@ -27,6 +29,7 @@ export default function CheckboxCard({
   tags,
   isSelected = false,
   onCheck,
+  footer,
 }: CheckboxCardProps) {
   return (
     <div
@@ -69,6 +72,7 @@ export default function CheckboxCard({
             )}
           </div>
           {metas && metas.length > 0 && <MetasList metas={metas} size="xs" />}
+          {footer}
         </div>
         <div onClick={(e) => e.stopPropagation()}>
           <Checkbox
