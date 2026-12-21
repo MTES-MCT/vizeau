@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { fr } from '@codegouvfr/react-dsfr'
 import Button from '@codegouvfr/react-dsfr/Button'
 import Checkbox from '@codegouvfr/react-dsfr/Checkbox'
@@ -31,8 +31,17 @@ export default function DisplaySettingsMenu({
 }: DisplaySettingsMenuProps) {
   const [isOpen, setIsOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const [isAlignedLeft, setIsAlignedLeft] = useState(false)
   // Noms propres à chaque menu : deux groupes radio de même nom se décochent l'un l'autre
   const groupByName = `regroupement-${useId()}`
+
+  // Sur un écran étroit, le menu aligné à droite du bouton sortirait de l'écran par la gauche
+  useLayoutEffect(() => {
+    if (!isOpen || !containerRef.current || !menuRef.current) return
+    const { right } = containerRef.current.getBoundingClientRect()
+    setIsAlignedLeft(right < menuRef.current.offsetWidth)
+  }, [isOpen])
 
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
@@ -68,10 +77,11 @@ export default function DisplaySettingsMenu({
 
       {isOpen && (
         <div
+          ref={menuRef}
           className="absolute shadow-lg fr-p-4v"
           style={{
             top: 'calc(100% + 4px)',
-            right: 0,
+            ...(isAlignedLeft ? { left: 0 } : { right: 0 }),
             zIndex: 50,
             width: 320,
             background: fr.colors.decisions.background.default.grey.default,

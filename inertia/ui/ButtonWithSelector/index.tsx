@@ -26,6 +26,8 @@ export type ButtonWithSelectorProps<T extends string | number> = {
   onClear?: () => void
   searchPlaceholder?: string
   type?: 'checkbox' | 'radio'
+  footer?: React.ReactNode
+  menuMinWidth?: number
 }
 
 export default function ButtonWithSelector<T extends string | number>({
@@ -38,6 +40,8 @@ export default function ButtonWithSelector<T extends string | number>({
   onClear,
   searchPlaceholder,
   type,
+  footer,
+  menuMinWidth,
 }: ButtonWithSelectorProps<T>) {
   const selected = options.filter((opt) => opt.isSelected)
   const isActive = showSelection && selected.length > 0
@@ -48,7 +52,7 @@ export default function ButtonWithSelector<T extends string | number>({
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
-  // Fermer le dropdown au clic en dehors
+  // Fermer le dropdown au clic en dehors ou avec Échap
   useEffect(() => {
     function handlePointerDown(event: PointerEvent) {
       // Ignore clicks on dropdown action menu
@@ -58,11 +62,18 @@ export default function ButtonWithSelector<T extends string | number>({
         setDropdownOpen(false)
       }
     }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return
+      setDropdownOpen(false)
+      containerRef.current?.querySelector('button')?.focus()
+    }
     if (dropdownOpen) {
       document.addEventListener('pointerdown', handlePointerDown)
+      document.addEventListener('keydown', handleKeyDown)
     }
     return () => {
       document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
     }
   }, [dropdownOpen])
 
@@ -80,7 +91,7 @@ export default function ButtonWithSelector<T extends string | number>({
           width: '100%',
         }}
         type="button"
-        nativeButtonProps={{ 'aria-expanded': dropdownOpen, 'aria-haspopup': true }}
+        nativeButtonProps={{ 'aria-expanded': dropdownOpen }}
       >
         <span>
           {label}
@@ -110,6 +121,8 @@ export default function ButtonWithSelector<T extends string | number>({
           searchPlaceholder={searchPlaceholder}
           onClearAll={onClear}
           type={type}
+          additionalActions={footer}
+          minWidth={menuMinWidth}
         />
       )}
     </div>
