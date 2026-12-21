@@ -279,6 +279,15 @@ export const AvecOnClick = {
   },
 }
 
+export const DéfautAvecOnClick = {
+  args: {
+    actions: undefined,
+    onClick: () => {
+      console.log('une action')
+    },
+  },
+}
+
 export const Désactivé = {
   args: {
     disabled: true,

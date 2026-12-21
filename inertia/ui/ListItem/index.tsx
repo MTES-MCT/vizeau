@@ -33,6 +33,7 @@ export type ListItemProps = {
   hideTooltip?: boolean
   onClick?: () => void
   disabled?: boolean
+  footer?: ReactNode
 }
 
 export const AdditionnalInfos = ({
@@ -100,13 +101,16 @@ export default function ListItem({
   hideTooltip = false,
   onClick: onClickProp,
   disabled = false,
+  footer,
 }: ListItemProps) {
   // Un élément désactivé garde l'apparence primary et n'est plus cliquable
   const effectivePriority = disabled ? 'primary' : priority
   const onClick = disabled ? undefined : onClickProp
   const isLink = Boolean(linkProps) && !disabled
   const isClickable = isLink || Boolean(onClick)
-  const Wrapper = isLink ? Link : 'div'
+  // Un <button> ne peut pas contenir le bouton du menu d'actions
+  const isButton = !isLink && Boolean(onClick) && !actions?.length
+  const Wrapper = isLink ? Link : isButton ? 'button' : 'div'
   const wrapperProps =
     isLink && linkProps
       ? {
@@ -114,7 +118,24 @@ export default function ListItem({
           preserveScroll: linkProps.preserveScroll,
           preserveState: linkProps.preserveState,
         }
-      : {}
+      : isButton
+        ? { type: 'button' as const }
+        : {}
+  const handleClick = onClick
+    ? (e: React.MouseEvent) => {
+        e.stopPropagation()
+        e.preventDefault()
+        onClick()
+      }
+    : undefined
+  const wrapperClassName = [
+    isClickable && 'list-item-effect',
+    onClick && 'cursor-pointer',
+    isButton && 'w-full text-left',
+    disabled && 'relative',
+  ]
+    .filter(Boolean)
+    .join(' ')
   const disabledProps = disabled ? { 'aria-disabled': true } : {}
   const disabledOverlay = disabled && (
     <div className="list-item-disabled-overlay" aria-hidden="true" />
@@ -125,16 +146,8 @@ export default function ListItem({
       <Wrapper
         {...wrapperProps}
         {...disabledProps}
-        className={`${isClickable ? 'list-item-effect' : ''}${onClick ? ' cursor-pointer' : ''}${disabled ? ' relative' : ''}`}
-        onClick={
-          onClick
-            ? (e: React.MouseEvent) => {
-                e.stopPropagation()
-                e.preventDefault()
-                onClick()
-              }
-            : undefined
-        }
+        className={wrapperClassName}
+        onClick={handleClick}
       >
         <div
           className={`flex flex-col gap-3 w-full ${hasBorder ? 'fr-p-1w' : ''}`}
@@ -193,6 +206,7 @@ export default function ListItem({
               </div>
 
               {metas && metas.length > 0 && <MetasList metas={metas} size="sm" />}
+              {footer && <div className="fr-mt-1v">{footer}</div>}
             </div>
           </div>
         </div>
@@ -205,7 +219,8 @@ export default function ListItem({
     <Wrapper
       {...wrapperProps}
       {...disabledProps}
-      className={`${isClickable ? 'list-item-effect' : ''}${disabled ? ' relative' : ''}`}
+      className={wrapperClassName}
+      onClick={handleClick}
     >
       <div
         className="fr-card flex-1 fr-p-2w flex flex-col gap-3 w-full"
@@ -277,6 +292,7 @@ export default function ListItem({
           </div>
 
           {metas && metas.length > 0 && <MetasList metas={metas} size="sm" />}
+          {footer && <div className="fr-mt-1v">{footer}</div>}
         </div>
       </div>
       {disabledOverlay}
