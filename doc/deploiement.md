@@ -17,14 +17,13 @@ Quelques notes sur les variables d’environnement :
 - `RPG_PMTILES_URL` : URL de base des tuiles des parcelles agricoles du RPG, produites par le projet rpg : un fichier par millésime, `{RPG_PMTILES_URL}/{millésime}/rpg.pmtiles`. Le serveur doit accepter les requêtes `Range` depuis l'origine de vizeau (CORS). Chaque livraison du projet rpg a son propre préfixe dans le bucket `vizeau-data`, par exemple `https://vizeau-data.s3.fr-par.scw.cloud/rpg/pmtiles-2026-11-20` : passer à une autre livraison, c'est changer cette variable.
 - `RPG_MILLESIMES` : millésimes du RPG proposés par les cartes, séparés par des virgules, par exemple `2024,2023,2022,2021,2020`. L'ordre n'importe pas : ils sont affichés du plus récent au plus ancien. Chacun doit avoir son fichier `{RPG_PMTILES_URL}/{millésime}/rpg.pmtiles`. Pour ajouter un millésime, il suffit de modifier cette variable puis de redémarrer l'application.
 - `RPG_DEFAULT_MILLESIME` : millésime affiché par défaut, par exemple `2024`. Il doit faire partie de `RPG_MILLESIMES`, sinon l'application ne démarre pas.
-- `RPG_PARQUET_URL` : dossier privé des Parquet du RPG de la même livraison que les tuiles, par exemple `s3://vizeau-data/rpg/parquet-2026-11-20` : un dossier par millésime, avec `parcelles.parquet` et `exploitations.parquet`. Il est lu avec la clé `AAC_FILES_S3_*`. Sans cette variable, la recherche de parcelles par PACAGE n'est pas proposée. Le serveur garde en mémoire la description du fichier du millésime par défaut (près de 200 Mo) : il lui faut un conteneur L.
+- `RPG_PARQUET_URL` : dossier privé des Parquet du RPG de la même livraison que les tuiles, par exemple `s3://vizeau-data/rpg/parquet-2026-11-20` : un dossier par millésime, avec `parcelles.parquet` et `exploitations.parquet`. Il est lu avec la clé `S3_*`. Sans cette variable, la recherche de parcelles par PACAGE n'est pas proposée. Le serveur garde en mémoire la description du fichier du millésime par défaut (près de 200 Mo) : il lui faut un conteneur L.
+- `S3_ACCESS_KEY` et `S3_SECRET_KEY` : La clé d'accès commune aux deux buckets (documents des utilisateurs et fichiers AAC). Sur Scaleway, c'est une clé d'API de l'application IAM du projet, et non une clé personnelle, avec pour Project préféré celui des buckets.
+- `S3_REGION` : La région des buckets. Pré-configuré pour l'hébergeur Scaleway à Paris.
+- `S3_ENDPOINT` : L'URL de l’endpoint de l’espace de stockage, sans le nom du bucket. Pré-configuré pour l'hébergeur Scaleway.
 - `DRIVE_DISK` : Le disque de stockage à utiliser pour les fichiers téléchargés. En production, il doit être défini sur `userUploadsS3`.
-- `USER_UPLOADS_S3_ACCESS_KEY` : Le nom de votre clef d'accès à votre bucket S3.
-- `USER_UPLOADS_S3_SECRET_KEY` : La valeur de votre clef d'accès à votre bucket S3.
-- `USER_UPLOADS_S3_REGION` : La région de votre bucket S3. Pré-configuré pour l'hébergeur Scaleway à Paris.
-- `USER_UPLOADS_S3_BUCKET` : Le nom de votre bucket.
-- `USER_UPLOADS_S3_ENDPOINT` : L'URL de l’endpoint de l’espace de stockage, sans le nom du bucket. Pré-configuré pour l'hébergeur Scaleway.
-- `AAC_FILES_S3_*` : Idem pour le bucket qui contient les fichiers sensibles liés à la qualité de l'eau.
+- `USER_UPLOADS_S3_BUCKET` : Le bucket des documents déposés par les utilisateurs.
+- `AAC_FILES_S3_BUCKET` : Le bucket qui contient les fichiers sensibles liés à la qualité de l'eau.
 - `DRY_RUN` : Si elle vaut `1` ou `true` (par exemple `DRY_RUN=1`), la commande `db:seed` n'écrit rien en base et affiche pour chaque seeder les changements qu'il appliquerait (lignes à créer, champs modifiés, rattachements ajoutés ou retirés). Elle ne se définit pas dans le `.env`, mais ponctuellement au lancement de la commande : `DRY_RUN=1 node ace db:seed`.
 
 Le reste dépend de la logique métier et sort du cadre de ce README.
